@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Yaowaluck Taekwondo - ระบบบัญชี & เช็คชื่อ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; min-width: 0; }
+    html, body {
+      font-family: 'Prompt', sans-serif;
+      background-color: #f3f4f6;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-text-size-adjust: 100%;
+      overflow-x: hidden;
+    }
+    body {
+      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    }
+    input[type="date"], select, input[type="text"], input[type="number"] {
+      max-width: 100%;
+      font-size: 16px;
+    }
+    @media (min-width: 768px) {
+      input[type="date"], select, input[type="text"], input[type="number"] {
+        font-size: 14px;
+      }
+    }
+    .nav-scroll {
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .nav-scroll::-webkit-scrollbar { display: none; }
+    .tab-active { background-color: #1e293b; color: #ffffff; }
+    .card-green { border-left: 6px solid #10b981; background-color: #ecfdf5; }
+    .card-normal { border-left: 6px solid #3b82f6; background-color: #ffffff; }
+    .card-yellow { border-left: 6px solid #f59e0b; background-color: #fffbeb; }
+    .card-red { border-left: 6px solid #ef4444; background-color: #fef2f2; }
+    .card-retired-debt { border: 2px solid #dc2626; border-left: 8px solid #b91c1c; background-color: #fee2e2; }
+    .card-retired-clear { border-left: 6px solid #64748b; background-color: #f1f5f9; }
+    @keyframes popIn {
+      0% { transform: translate(-50%, -20px) scale(0.95); opacity: 0; }
+      100% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+    }
+    .toast-anim { animation: popIn 0.25s ease-out forwards; }
+  </style>
+</head>
+<body class="text-slate-800">
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] hidden max-w-sm w-[92%]">
+    <div class="bg-slate-900 text-white px-4 py-3.5 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-3 toast-anim">
+      <span id="toastIcon" class="text-2xl shrink-0">✅</span>
+      <div class="flex-1 min-w-0">
+        <p id="toastTitle" class="font-bold text-sm truncate">บันทึกสำเร็จ</p>
+        <p id="toastDesc" class="text-xs text-slate-300 mt-0.5 truncate"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md" style="padding-top: env(safe-area-inset-top);">
+    <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="min-w-0">
+        <h1 class="text-base sm:text-lg font-bold tracking-wide flex items-center gap-2 truncate">
+          🥋 YAOWALUCK TAEKWONDO
+        </h1>
+        <p class="text-[11px] sm:text-xs text-slate-300 truncate" id="currentDateDisplay">กำลังโหลดวันที่...</p>
+      </div>
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button onclick="openAddStudentModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium px-2.5 sm:px-3 py-2 rounded-lg shadow whitespace-nowrap">
+          + เพิ่มนักเรียน
+        </button>
+        <button onclick="simulateNextMonthBilling()" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-medium px-2.5 sm:px-3 py-2 rounded-lg shadow whitespace-nowrap">
+          ⚡ ตัดยอดวันที่ 1
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="bg-slate-800 px-3 sm:px-4 py-2 flex gap-1.5 sm:gap-2 overflow-x-auto nav-scroll text-xs sm:text-sm">
+      <button onclick="switchTab('students')" id="tab-students" class="tab-active px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0">
+        👥 บัญชีนักเรียน (<span id="count-students">16</span>)
+      </button>
+      <button onclick="switchTab('attendance')" id="tab-attendance" class="text-slate-300 hover:bg-slate-700 px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0">
+        📋 เช็ครายชื่อคนมาเรียน
+      </button>
+      <button onclick="switchTab('att-summary')" id="tab-att-summary" class="text-slate-300 hover:bg-slate-700 px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0">
+        🗓️ ตารางสรุปมาเรียน
+      </button>
+      <button onclick="switchTab('quickpay')" id="tab-quickpay" class="text-slate-300 hover:bg-slate-700 px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0">
+        🥊 Private & รายรับ
+      </button>
+      <button onclick="switchTab('expenses')" id="tab-expenses" class="text-slate-300 hover:bg-slate-700 px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0">
+        💸 รายจ่ายยิม
+      </button>
+      <button onclick="switchTab('summary')" id="tab-summary" class="text-slate-300 hover:bg-slate-700 px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0">
+        📊 สรุปบัญชี
+      </button>
+      <button onclick="switchTab('settings')" id="tab-settings" class="text-slate-300 hover:bg-slate-700 px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0">
+        ⚙️ ตั้งค่า
+      </button>
+    </nav>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-3 sm:px-4 pt-4">
+
+    <!-- TAB 1: STUDENTS -->
+    <section id="view-students">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 mb-4 text-xs">
+        <div class="bg-emerald-50 border border-emerald-200 p-2.5 rounded-xl flex justify-between items-center gap-1">
+          <span class="font-medium text-emerald-800 truncate">🟢 จ่ายล่วงหน้า</span>
+          <span id="stat-green" class="text-base font-bold text-emerald-700 shrink-0">0</span>
+        </div>
+        <div class="bg-blue-50 border border-blue-200 p-2.5 rounded-xl flex justify-between items-center gap-1">
+          <span class="font-medium text-blue-800 truncate">🔵 ครบแล้ว (0)</span>
+          <span id="stat-normal" class="text-base font-bold text-blue-700 shrink-0">0</span>
+        </div>
+        <div class="bg-amber-50 border border-amber-200 p-2.5 rounded-xl flex justify-between items-center gap-1">
+          <span class="font-medium text-amber-800 truncate">🟡 รอจ่าย (≤15)</span>
+          <span id="stat-yellow" class="text-base font-bold text-amber-700 shrink-0">0</span>
+        </div>
+        <div class="bg-red-50 border border-red-200 p-2.5 rounded-xl flex justify-between items-center gap-1">
+          <span class="font-medium text-red-800 truncate">🔴 เกินกำหนด</span>
+          <span id="stat-red" class="text-base font-bold text-red-700 shrink-0">0</span>
+        </div>
+      </div>
+
+      <div class="flex flex-col md:flex-row gap-2 mb-4">
+        <input type="text" id="searchInput" oninput="renderStudents()" placeholder="🔍 ค้นหาชื่อนักเรียน..." class="w-full md:w-64 px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-slate-800">
+        <div class="flex gap-1.5 overflow-x-auto nav-scroll text-xs pb-0.5">
+          <button onclick="setFilter('ALL')" id="filter-ALL" class="bg-slate-800 text-white px-3 py-2 rounded-xl font-medium whitespace-nowrap shrink-0">แยกกลุ่ม</button>
+          <button onclick="setFilter('ATHLETE_ONLY')" id="filter-ATHLETE_ONLY" class="bg-white border border-slate-300 px-3 py-2 rounded-xl font-medium whitespace-nowrap shrink-0">🏅 เฉพาะนักกีฬา</button>
+          <button onclick="setFilter('NORMAL_ONLY')" id="filter-NORMAL_ONLY" class="bg-white border border-slate-300 px-3 py-2 rounded-xl font-medium whitespace-nowrap shrink-0">👤 เฉพาะธรรมดา</button>
+          <button onclick="setFilter('UNPAID')" id="filter-UNPAID" class="bg-white border border-slate-300 px-3 py-2 rounded-xl font-medium whitespace-nowrap shrink-0">ค้างจ่าย</button>
+          <button onclick="setFilter('GREEN')" id="filter-GREEN" class="bg-white border border-slate-300 px-3 py-2 rounded-xl font-medium whitespace-nowrap shrink-0">จ่ายล่วงหน้า</button>
+          <button onclick="setFilter('RETIRED_ONLY')" id="filter-RETIRED_ONLY" class="bg-white border border-slate-300 px-3 py-2 rounded-xl font-medium whitespace-nowrap shrink-0">🚪 กลุ่มที่ลาออก</button>
+        </div>
+      </div>
+
+      <div id="group-athlete-wrap" class="mb-6">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-sm font-bold text-purple-900 bg-purple-100 border border-purple-200 px-3 py-1.5 rounded-xl">
+            🏅 กลุ่มนักกีฬา (<span id="count-athlete-group">0</span> คน)
+          </h2>
+        </div>
+        <div id="athleteGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <div id="group-normal-wrap" class="mb-6">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-sm font-bold text-slate-800 bg-slate-200 border border-slate-300 px-3 py-1.5 rounded-xl">
+            👤 กลุ่มนักเรียนธรรมดา / คอร์สรายครั้ง (<span id="count-normal-group">0</span> คน)
+          </h2>
+        </div>
+        <div id="normalGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <div id="group-retired-wrap">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-sm font-bold text-red-950 bg-red-100 border border-red-300 px-3 py-1.5 rounded-xl">
+            🚪 กลุ่มที่ลาออก (<span id="count-retired-group">0</span> คน)
+          </h2>
+        </div>
+        <div id="retiredGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: EASY CHECK-IN ONLY -->
+    <section id="view-attendance" class="hidden space-y-4">
+      <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold">📋 เช็ครายชื่อคนมาเรียน</h2>
+          <p class="text-xs text-slate-500">เลือกวันที่แล้วกดเช็คชื่อได้เลย ดูจำนวนครั้งและวันที่ทั้งหมดได้ที่ "🗓️ ตารางสรุปมาเรียน"</p>
+        </div>
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <div class="flex items-center justify-between sm:justify-start gap-2 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-300">
+            <label class="text-xs font-bold text-slate-700 shrink-0">📅 วันที่:</label>
+            <input type="date" id="attendanceDateInput" onchange="renderAttendance()" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-900 w-full sm:w-auto">
+          </div>
+          <input type="text" id="attSearchInput" oninput="renderAttendance()" placeholder="🔍 ค้นหาชื่อ..." class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs w-full sm:w-44">
+        </div>
+      </div>
+
+      <div>
+        <h3 class="text-xs font-bold text-purple-900 bg-purple-100 border border-purple-200 px-3 py-1.5 rounded-xl inline-block mb-2">
+          🏅 กลุ่มนักกีฬา
+        </h3>
+        <div id="attAthleteGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <div>
+        <h3 class="text-xs font-bold text-slate-800 bg-slate-200 border border-slate-300 px-3 py-1.5 rounded-xl inline-block mb-2">
+          👤 กลุ่มนักเรียนธรรมดา / รายคอร์ส
+        </h3>
+        <div id="attNormalGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ATTENDANCE SUMMARY TABLE -->
+    <section id="view-att-summary" class="hidden space-y-4">
+      <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold">🗓️ ตารางสรุปการมาเรียนรายบุคคล</h2>
+          <p class="text-xs text-slate-500">กดที่แถวเพื่อดูรายละเอียด ลบวันที่กดผิด หรือเพิ่มวันย้อนหลัง</p>
+        </div>
+        <div class="flex flex-wrap gap-1.5 text-[11px]">
+          <span class="bg-emerald-100 text-emerald-900 px-2 py-1 rounded-lg font-bold">🟢 ครบโควตา</span>
+          <span class="bg-amber-100 text-amber-900 px-2 py-1 rounded-lg font-bold">🟡 เหลือ 1 ครั้ง</span>
+          <span class="bg-red-100 text-red-900 px-2 py-1 rounded-lg font-bold">🔴 เกินโควตา</span>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto nav-scroll">
+        <table class="w-full text-left text-xs sm:text-sm min-w-[600px]">
+          <thead class="bg-slate-100 text-slate-700 border-b">
+            <tr>
+              <th class="p-2.5 sm:p-3">นักเรียน</th>
+              <th class="p-2.5 sm:p-3">แพ็กเกจ / เรท</th>
+              <th class="p-2.5 sm:p-3 text-center">ครั้ง</th>
+              <th class="p-2.5 sm:p-3">วันที่มาเรียน</th>
+              <th class="p-2.5 sm:p-3 text-center">สถานะ</th>
+            </tr>
+          </thead>
+          <tbody id="attSummaryBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 4: QUICK PAY -->
+    <section id="view-quickpay" class="hidden">
+      <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 max-w-xl mx-auto">
+        <h2 class="text-base font-bold mb-4">🥊 บันทึกรายรับคลาส Private / สอบสาย / อุปกรณ์</h2>
+        <div class="space-y-3 text-sm">
+          <div>
+            <label class="block font-medium mb-1">ประเภท</label>
+            <select id="qp-type" onchange="updateQuickPayPrice()" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-slate-50">
+              <option value="PRIVATE">คลาส Private (500 บาท/คน/วัน)</option>
+              <option value="BELT">ค่าสอบเลื่อนสาย</option>
+              <option value="GEAR">ค่าชุด / อุปกรณ์ซ้อม</option>
+              <option value="OTHER">รายรับอื่นๆ</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium mb-1">ชื่อนักเรียน / ผู้เรียน</label>
+            <input type="text" id="qp-student" placeholder="ระบุชื่อนักเรียน..." class="w-full border border-slate-300 rounded-xl px-3 py-2">
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-medium mb-1">จำนวน</label>
+              <input type="number" id="qp-qty" value="1" min="1" oninput="updateQuickPayPrice()" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+            </div>
+            <div>
+              <label class="block font-medium mb-1">ยอดเงินรวม (บาท)</label>
+              <input type="number" id="qp-amount" value="500" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-bold text-emerald-700">
+            </div>
+          </div>
+          <div>
+            <label class="block font-medium mb-1">ช่องทางชำระเงิน</label>
+            <select id="qp-method" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+              <option value="โอนเงิน">โอนเงิน (บัญชี)</option>
+              <option value="เงินสด">เงินสด</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium mb-1">หมายเหตุ (ถ้ามี)</label>
+            <input type="text" id="qp-note" placeholder="เช่น เรียนกับครูทัว 16:00-17:30" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+          </div>
+          <button onclick="submitQuickPay()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow mt-2">
+            ✅ บันทึกรายรับ
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: EXPENSES -->
+    <section id="view-expenses" class="hidden">
+      <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 max-w-xl mx-auto">
+        <h2 class="text-base font-bold mb-4">💸 บันทึกรายจ่ายของยิม</h2>
+        <div class="space-y-3 text-sm">
+          <div>
+            <label class="block font-medium mb-1">หมวดหมู่รายจ่าย</label>
+            <select id="ex-category" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-slate-50">
+              <option value="ค่าสอนครูผู้ช่วย">ค่าสอนครูผู้ช่วย</option>
+              <option value="ค่าเช่าสถานที่">ค่าเช่าสถานที่</option>
+              <option value="ค่าน้ำ / ค่าไฟ / เน็ต">ค่าน้ำ / ค่าไฟ / อินเทอร์เน็ต</option>
+              <option value="ค่าอุปกรณ์ซ้อม / สนาม">ค่าอุปกรณ์ซ้อม / บำรุงสถานที่</option>
+              <option value="ค่าใช้จ่ายแข่ง / เดินทาง">ค่าใช้จ่ายส่งนักกีฬาแข่ง</option>
+              <option value="อื่นๆ">รายจ่ายอื่นๆ</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium mb-1">รายละเอียด</label>
+            <input type="text" id="ex-detail" placeholder="เช่น ค่าสอนรายชั่วโมง / ซื้อเป้าเตะ" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+          </div>
+          <div>
+            <label class="block font-medium mb-1">จำนวนเงิน (บาท)</label>
+            <input type="number" id="ex-amount" placeholder="0" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-bold text-red-600">
+          </div>
+          <button onclick="submitExpense()" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-xl shadow mt-2">
+            💾 บันทึกรายจ่าย
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: SUMMARY & LOGS -->
+    <section id="view-summary" class="hidden">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500">รายรับรวมทั้งหมด (บาท)</p>
+          <p id="sum-income" class="text-2xl font-bold text-emerald-600 mt-1">0 ฿</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500">รายจ่ายรวมทั้งหมด (บาท)</p>
+          <p id="sum-expense" class="text-2xl font-bold text-red-600 mt-1">0 ฿</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500">คงเหลือสุทธิ (บาท)</p>
+          <p id="sum-net" class="text-2xl font-bold text-slate-800 mt-1">0 ฿</p>
+        </div>
+      </div>
+
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex justify-between items-center mb-3">
+          <h3 class="font-bold text-sm">📜 ประวัติรายรับ-รายจ่ายล่าสุด</h3>
+          <button onclick="exportCSV()" class="bg-slate-800 text-white text-xs px-3 py-1.5 rounded-lg">📥 Export CSV</button>
+        </div>
+        <div class="overflow-x-auto nav-scroll">
+          <table class="w-full text-left text-xs min-w-[540px]">
+            <thead class="bg-slate-100 text-slate-600 border-b">
+              <tr>
+                <th class="p-2.5">วัน-เวลา</th>
+                <th class="p-2.5">ประเภท</th>
+                <th class="p-2.5">รายการ / ชื่อ</th>
+                <th class="p-2.5">ช่องทาง</th>
+                <th class="p-2.5 text-right">จำนวนเงิน</th>
+              </tr>
+            </thead>
+            <tbody id="txTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 7: SETTINGS -->
+    <section id="view-settings" class="hidden">
+      <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 max-w-xl mx-auto space-y-4 text-sm">
+        <h2 class="text-base font-bold">⚙️ ตั้งค่าการซิงก์ข้อมูล (Firebase Realtime DB)</h2>
+        <p class="text-xs text-slate-500">ใส่ URL ของ Firebase Realtime Database เพื่อซิงก์ข้อมูลแบบเรียลไทม์ทุกเครื่อง</p>
+        <div>
+          <label class="block font-medium mb-1">Firebase Database URL</label>
+          <input type="text" id="firebaseUrlInput" placeholder="https://....firebasedatabase.app" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="saveFirebaseUrl()" class="bg-slate-800 text-white px-4 py-2 rounded-xl font-medium">บันทึกการตั้งค่า</button>
+          <button onclick="resetDemoData()" class="bg-red-100 text-red-700 px-4 py-2 rounded-xl font-medium">รีเซ็ตข้อมูลเริ่มต้น 16 คน</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL: PAYMENT / MANAGE STUDENT -->
+  <div id="studentModal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex justify-between items-start">
+        <div class="min-w-0">
+          <h3 id="modal-name" class="text-lg font-bold truncate">ชื่อนักเรียน</h3>
+          <p id="modal-sub" class="text-xs text-slate-500">รายละเอียด</p>
+        </div>
+        <button onclick="closeStudentModal()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none px-1">&times;</button>
+      </div>
+
+      <div id="modal-balance-box" class="p-3 rounded-xl border text-center">
+        <p class="text-xs">ยอดคงเหลือปัจจุบัน (Balance)</p>
+        <p id="modal-balance" class="text-2xl font-bold">0 ฿</p>
+      </div>
+
+      <div id="modal-waive-box" class="hidden bg-red-50 border border-red-300 rounded-xl p-3 space-y-2">
+        <p class="text-xs font-bold text-red-900">⚠️ รายชื่อนี้มียอดค้างอยู่ หากไม่เรียกเก็บต่อสามารถล้างยอดค้างเป็น 0 ฿ ได้</p>
+        <button type="button" onclick="waiveStudentDebt()" class="w-full bg-red-700 hover:bg-red-800 text-white text-xs font-bold py-2 rounded-lg">
+          ✂️ ล้างยอดค้าง (ปรับเป็น 0 ฿ ไม่เก็บเงิน)
+        </button>
+      </div>
+
+      <div class="space-y-2 text-sm border-t pt-3">
+        <label class="block font-semibold">💳 รับชำระค่าเรียน / เติมเงินล่วงหน้า (บาท)</label>
+        <div class="flex gap-2">
+          <input type="number" id="pay-amount" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-bold text-emerald-700" placeholder="ระบุจำนวนเงิน">
+          <select id="pay-method" class="border border-slate-300 rounded-xl px-2.5 py-2 bg-slate-50 shrink-0">
+            <option value="โอนเงิน">โอนเงิน</option>
+            <option value="เงินสด">เงินสด</option>
+          </select>
+        </div>
+        <div class="flex gap-1.5 flex-wrap pt-1" id="quick-fill-buttons"></div>
+        <button onclick="processStudentPayment()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl shadow mt-1">
+          ✅ ยืนยันรับเงิน (+เข้า Balance)
+        </button>
+      </div>
+
+      <div id="modal-active-controls" class="space-y-2 text-xs border-t pt-3">
+        <div class="flex justify-between items-center gap-2">
+          <span class="font-semibold text-slate-600 shrink-0">สถานะกลุ่ม:</span>
+          <button onclick="toggleAthleteStatus()" id="modal-toggle-athlete" class="px-3 py-1.5 rounded-lg font-bold border">
+            สลับ ปกติ / นักกีฬา
+          </button>
+        </div>
+        <div class="flex justify-between items-center gap-2 pt-1">
+          <span class="font-semibold text-slate-600 shrink-0">เรียกเก็บค่าเรียน:</span>
+          <button onclick="manualBillStudent()" id="modal-manual-bill" class="px-3 py-1.5 rounded-lg font-bold bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200">
+            หักยอดค่าเรียนตอนนี้
+          </button>
+        </div>
+      </div>
+
+      <details id="modal-edit-details" class="text-xs border-t pt-2">
+        <summary class="cursor-pointer text-slate-700 font-bold">✏️ แก้ไขเรทค่าเรียน / รูปแบบคอร์ส</summary>
+        <div class="mt-2 space-y-2 bg-slate-50 p-3 rounded-xl">
+          <div>
+            <label class="block mb-1">รูปแบบการเรียน</label>
+            <select id="edit-planType" onchange="toggleEditPlanFields()" class="w-full border rounded-lg px-2 py-1.5">
+              <option value="MONTHLY">รายเดือน (ตัดยอดทุกวันที่ 1)</option>
+              <option value="COURSE_4">นักเรียนใหม่: 4 ครั้ง/เดือน (1,000 บาท)</option>
+              <option value="COURSE_8">นักเรียนใหม่: 8 ครั้ง/เดือน (1,200 บาท)</option>
+              <option value="COURSE_12">นักเรียนใหม่: 12 ครั้ง/เดือน (1,500 บาท)</option>
+              <option value="COURSE_20">นักเรียนใหม่: 20 ครั้ง/เดือน (2,000 บาท)</option>
+            </select>
+          </div>
+          <div id="edit-monthly-fields" class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block mb-1">ค่าเรียนปกติ (บาท)</label>
+              <input type="number" id="edit-normalFee" class="w-full border rounded-lg px-2 py-1.5">
+            </div>
+            <div>
+              <label class="block mb-1">นักกีฬาบวกเพิ่ม (บาท)</label>
+              <input type="number" id="edit-athleteFee" class="w-full border rounded-lg px-2 py-1.5">
+            </div>
+          </div>
+          <button onclick="saveStudentEdit()" class="w-full bg-slate-800 text-white py-2 rounded-lg font-medium">บันทึกการแก้ไข</button>
+        </div>
+      </details>
+
+      <div class="border-t pt-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs text-slate-500">จัดการรายชื่อ</span>
+          <button type="button" onclick="toggleRetiredStatus()" id="modal-retire-btn" class="text-xs bg-red-600 hover:bg-red-700 text-white font-bold px-3.5 py-2 rounded-xl shadow">
+            🚪 ย้ายไปกลุ่มที่ลาออก
+          </button>
+        </div>
+        <div id="modal-delete-permanent-wrap" class="hidden flex justify-end">
+          <button type="button" id="modal-delete-permanent-btn" onclick="deleteStudentPermanently()" class="text-xs bg-red-950 hover:bg-black text-red-100 font-bold px-3.5 py-2 rounded-xl border border-red-700 shadow">
+            🗑️ ลบออกถาวร
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ATTENDANCE DETAIL & EDIT -->
+  <div id="attHistoryModal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 shadow-xl space-y-3 text-sm max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 id="att-hist-title" class="text-base font-bold truncate">รายละเอียดการมาเรียน</h3>
+        <button onclick="closeAttHistoryModal()" class="text-slate-400 text-2xl font-bold leading-none px-1">&times;</button>
+      </div>
+
+      <div class="bg-slate-50 p-3 rounded-xl border space-y-2 text-xs">
+        <label class="block font-bold text-slate-700">แพ็กเกจ / เรทคอร์ส</label>
+        <select id="att-modal-plan" onchange="changeStudentPlan(attHistoryStudentId, this.value)" class="w-full border rounded-lg px-2 py-1.5 bg-white">
+          <option value="MONTHLY">รายเดือนปกติ</option>
+          <option value="COURSE_4">4 ครั้ง / 1,000 บ.</option>
+          <option value="COURSE_8">8 ครั้ง / 1,200 บ.</option>
+          <option value="COURSE_12">12 ครั้ง / 1,500 บ.</option>
+          <option value="COURSE_20">20 ครั้ง / 2,000 บ.</option>
+        </select>
+
+        <div class="flex gap-2 pt-1">
+          <input type="date" id="att-add-date" class="flex-1 border rounded-lg px-2 py-1.5 bg-white">
+          <button onclick="addManualAttDate()" class="bg-emerald-600 text-white px-3 py-1.5 rounded-lg font-bold shrink-0">+ เพิ่มวัน</button>
+        </div>
+      </div>
+
+      <div id="att-hist-list" class="max-h-56 overflow-y-auto space-y-1.5"></div>
+
+      <div class="flex justify-between pt-2 border-t">
+        <button onclick="clearAllStudentDates()" class="text-xs bg-red-100 text-red-700 px-3 py-1.5 rounded-lg font-medium">ล้างประวัติรอบนี้ทั้งหมด</button>
+        <button onclick="closeAttHistoryModal()" class="text-xs bg-slate-800 text-white px-4 py-1.5 rounded-lg font-medium">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD NEW STUDENT -->
+  <div id="addModal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 shadow-xl space-y-3 text-sm max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center">
+        <h3 class="text-base font-bold">+ เพิ่มนักเรียนใหม่</h3>
+        <button onclick="closeAddStudentModal()" class="text-slate-400 text-2xl font-bold leading-none px-1">&times;</button>
+      </div>
+      <div>
+        <label class="block font-medium mb-1">ชื่อเล่นนักเรียน</label>
+        <input type="text" id="new-name" placeholder="เช่น น้องวิน" class="w-full border rounded-xl px-3 py-2">
+      </div>
+      <div>
+        <label class="block font-medium mb-1">ประเภทคอร์ส</label>
+        <select id="new-planType" onchange="onNewPlanChange()" class="w-full border rounded-xl px-3 py-2 bg-slate-50">
+          <option value="MONTHLY">รายเดือน (ตัดยอดทุกวันที่ 1)</option>
+          <option value="COURSE_4">นักเรียนใหม่: 4 ครั้ง/เดือน (1,000 บาท)</option>
+          <option value="COURSE_8">นักเรียนใหม่: 8 ครั้ง/เดือน (1,200 บาท)</option>
+          <option value="COURSE_12">นักเรียนใหม่: 12 ครั้ง/เดือน (1,500 บาท)</option>
+          <option value="COURSE_20">นักเรียนใหม่: 20 ครั้ง/เดือน (2,000 บาท)</option>
+        </select>
+      </div>
+      <div id="new-monthly-box" class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="block font-medium mb-1">ค่าเรียนปกติ (บาท)</label>
+          <input type="number" id="new-normalFee" value="1200" class="w-full border rounded-xl px-3 py-2">
+        </div>
+        <div>
+          <label class="block font-medium mb-1">นักกีฬาบวกเพิ่ม (บาท)</label>
+          <input type="number" id="new-athleteFee" value="500" class="w-full border rounded-xl px-3 py-2">
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <input type="checkbox" id="new-isAthlete" class="w-4 h-4">
+        <label for="new-isAthlete">ตั้งสถานะเริ่มต้นเป็น "นักกีฬา" (บวกเพิ่ม)</label>
+      </div>
+      <button onclick="addNewStudent()" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl shadow">บันทึกเพิ่มนักเรียน</button>
+    </div>
+  </div>
+
+<script>
+  const INITIAL_STUDENTS = [
+    { id: 1, name: "ไอซ์", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
+    { id: 2, name: "ภูเขา", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
+    { id: 3, name: "พัชชี่", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
+    { id: 4, name: "ต้นหอม", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
+    { id: 5, name: "ภูผา", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
+    { id: 6, name: "พัท", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
+    { id: 7, name: "พีท", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
+    { id: 8, name: "นัท", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
+    { id: 9, name: "ภูหล่อ", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
+    { id: 10, name: "พูน", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
+    { id: 11, name: "เวกัส", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
+    { id: 12, name: "ทับทิม", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
+    { id: 13, name: "จอห์นนี่", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
+    { id: 14, name: "ออดี้", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
+    { id: 15, name: "ต้องตา", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
+    { id: 16, name: "ฮารุ", planType: "MONTHLY", normalFee: 1200, athleteFee: 0, isAthlete: true, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" }
+  ];
+
+  const COURSE_CONFIG = {
+    COURSE_4:  { label: "4 ครั้ง/เดือน (1,000 บ.)",  short: "4 ครั้ง (1,000 บ.)",  fee: 1000, sessions: 4 },
+    COURSE_8:  { label: "8 ครั้ง/เดือน (1,200 บ.)",  short: "8 ครั้ง (1,200 บ.)",  fee: 1200, sessions: 8 },
+    COURSE_12: { label: "12 ครั้ง/เดือน (1,500 บ.)", short: "12 ครั้ง (1,500 บ.)", fee: 1500, sessions: 12 },
+    COURSE_20: { label: "20 ครั้ง/เดือน (2,000 บ.)", short: "20 ครั้ง (2,000 บ.)", fee: 2000, sessions: 20 }
+  };
+
+  let state = { students: [], transactions: [], firebaseUrl: "" };
+  let currentFilter = "ALL";
+  let selectedStudentId = null;
+  let attHistoryStudentId = null;
+  let toastTimer = null;
+
+  function showToast(icon, title, desc) {
+    const box = document.getElementById("toastBox");
+    document.getElementById("toastIcon").textContent = icon;
+    document.getElementById("toastTitle").textContent = title;
+    document.getElementById("toastDesc").textContent = desc;
+    box.classList.remove("hidden");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => box.classList.add("hidden"), 2800);
+  }
+
+  function formatThaiDateShort(isoDateStr) {
+    if (!isoDateStr) return "";
+    const [y, m, d] = isoDateStr.split("-");
+    const months = ["", "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+    return `${Number(d)} ${months[Number(m)]} ${String(Number(y) + 543).slice(-2)}`;
+  }
+
+  function getStudentMonthlyFee(s) {
+    if (COURSE_CONFIG[s.planType]) return COURSE_CONFIG[s.planType].fee;
+    const base = Number(s.normalFee) || 0;
+    const addOn = s.isAthlete ? (Number(s.athleteFee) || 0) : 0;
+    return base + addOn;
+  }
+
+  function init() {
+    const saved = localStorage.getItem("ytkd_billing_v4");
+    const currentYM = getCurrentYearMonth();
+    const todayISO = new Date().toISOString().slice(0, 10);
+
+    if (saved) {
+      state = JSON.parse(saved);
+      state.students.forEach(s => {
+        if (!Array.isArray(s.attendedDates)) s.attendedDates = [];
+        s.isRetired = Boolean(s.isRetired);
+      });
+    } else {
+      state.students = INITIAL_STUDENTS.map(s => ({ ...s, attendedDates: [], lastBilledMonth: currentYM }));
+      state.transactions = [];
+      saveState();
+    }
+
+    document.getElementById("attendanceDateInput").value = todayISO;
+    document.getElementById("att-add-date").value = todayISO;
+    document.getElementById("firebaseUrlInput").value = state.firebaseUrl || "";
+    updateDateHeader();
+    runAutoMonthlyBilling(currentYM);
+    renderAll();
+    if (state.firebaseUrl) syncFromFirebase();
+  }
+
+  function getCurrentYearMonth(offsetMonths = 0) {
+    const d = new Date();
+    d.setMonth(d.getMonth() + offsetMonths);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  }
+
+  function updateDateHeader() {
+    const now = new Date();
+    document.getElementById("currentDateDisplay").textContent =
+      "วันที่: " + now.toLocaleDateString('th-TH', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  }
+
+  function runAutoMonthlyBilling(targetYM) {
+    let changed = false;
+    state.students.forEach(s => {
+      if (s.lastBilledMonth !== targetYM) {
+        if (!s.isRetired) {
+          const fee = getStudentMonthlyFee(s);
+          if (fee > 0) {
+            s.balance -= fee;
+            changed = true;
+          }
+          s.attendedDates = [];
+        }
+        s.lastBilledMonth = targetYM;
+        changed = true;
+      }
+    });
+    if (changed) saveState();
+  }
+
+  function simulateNextMonthBilling() {
+    const nextYM = prompt("ระบุเดือนที่ต้องการทดสอบตัดยอดวันที่ 1 (เช่น 2027-01):", getCurrentYearMonth(1));
+    if (!nextYM) return;
+    runAutoMonthlyBilling(nextYM);
+    renderAll();
+    showToast("⚡", `ตัดยอดรอบ ${nextYM} เรียบร้อย`, "หักยอด Balance เฉพาะนักเรียนที่ยังเรียนอยู่");
+  }
+
+  function saveState() {
+    localStorage.setItem("ytkd_billing_v4", JSON.stringify(state));
+    if (state.firebaseUrl) {
+      fetch(`${state.firebaseUrl.replace(/\/$/, "")}/ytkd_data.json`, {
+        method: "PUT",
+        body: JSON.stringify(state)
+      }).catch(err => console.error(err));
+    }
+  }
+
+  async function syncFromFirebase() {
+    try {
+      const res = await fetch(`${state.firebaseUrl.replace(/\/$/, "")}/ytkd_data.json`);
+      const data = await res.json();
+      if (data && data.students) {
+        state.students = data.students.map(s => ({ ...s, attendedDates: s.attendedDates || [], isRetired: Boolean(s.isRetired) }));
+        state.transactions = data.transactions || [];
+        localStorage.setItem("ytkd_billing_v4", JSON.stringify(state));
+        renderAll();
+      }
+    } catch (e) {}
+  }
+
+  function saveFirebaseUrl() {
+    state.firebaseUrl = document.getElementById("firebaseUrlInput").value.trim();
+    saveState();
+    showToast("⚙️", "บันทึก URL เรียบร้อย", "");
+  }
+
+  function resetDemoData() {
+    if (!confirm("รีเซ็ตข้อมูลเริ่มต้น 16 คน?")) return;
+    localStorage.removeItem("ytkd_billing_v4");
+    init();
+  }
+
+  function renderAll() {
+    renderStudents();
+    renderAttendance();
+    renderAttendanceSummary();
+    renderSummary();
+  }
+
+  function setFilter(f) {
+    currentFilter = f;
+    ["ALL", "ATHLETE_ONLY", "NORMAL_ONLY", "UNPAID", "GREEN", "RETIRED_ONLY"].forEach(id => {
+      const btn = document.getElementById(`filter-${id}`);
+      btn.className = id === f
+        ? "bg-slate-800 text-white px-3 py-2 rounded-xl font-medium whitespace-nowrap shrink-0"
+        : "bg-white border border-slate-300 px-3 py-2 rounded-xl font-medium whitespace-nowrap shrink-0";
+    });
+    renderStudents();
+  }
+
+  function studentCardHTML(s, todayDay) {
+    const fee = getStudentMonthlyFee(s);
+    let cardClass = "card-normal";
+    let statusBadge = `<span class="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full font-medium">ชำระครบแล้ว</span>`;
+    let balanceText = `<span class="text-slate-700 font-bold">0 ฿</span>`;
+
+    if (s.isRetired) {
+      if (s.balance < 0) {
+        cardClass = "card-retired-debt";
+        statusBadge = `<span class="text-xs bg-red-600 text-white px-2 py-0.5 rounded-full font-bold">ลาออก • ค้างยอด</span>`;
+        balanceText = `<span class="text-red-900 font-extrabold">${s.balance.toLocaleString()} ฿</span>`;
+      } else {
+        cardClass = "card-retired-clear";
+        statusBadge = `<span class="text-xs bg-slate-300 text-slate-800 px-2 py-0.5 rounded-full font-bold">ลาออกแล้ว</span>`;
+        balanceText = `<span class="text-slate-700 font-bold">${s.balance > 0 ? '+' : ''}${s.balance.toLocaleString()} ฿</span>`;
+      }
+    } else if (s.balance > 0) {
+      cardClass = "card-green";
+      statusBadge = `<span class="text-xs bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded-full font-bold">จ่ายล่วงหน้า</span>`;
+      balanceText = `<span class="text-emerald-700 font-bold">+${s.balance.toLocaleString()} ฿</span>`;
+    } else if (s.balance < 0) {
+      if (todayDay <= 15) {
+        cardClass = "card-yellow";
+        statusBadge = `<span class="text-xs bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full font-bold">รอชำระ (≤15)</span>`;
+        balanceText = `<span class="text-amber-700 font-bold">${s.balance.toLocaleString()} ฿</span>`;
+      } else {
+        cardClass = "card-red";
+        statusBadge = `<span class="text-xs bg-red-200 text-red-900 px-2 py-0.5 rounded-full font-bold">เกินกำหนด</span>`;
+        balanceText = `<span class="text-red-700 font-bold">${s.balance.toLocaleString()} ฿</span>`;
+      }
+    }
+
+    const roleBadge = s.isRetired
+      ? `<span class="text-[11px] bg-red-900/10 text-red-900 px-2 py-0.5 rounded-md font-bold">🚪 พ้นสภาพนักเรียน</span>`
+      : COURSE_CONFIG[s.planType]
+        ? `<span class="text-[11px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-md font-medium">🎟️ ${COURSE_CONFIG[s.planType].short}</span>`
+        : s.isAthlete
+          ? `<span class="text-[11px] bg-purple-100 text-purple-800 px-2 py-0.5 rounded-md font-bold">🏅 นักกีฬา (${s.normalFee}+${s.athleteFee}=${fee.toLocaleString()} บ.)</span>`
+          : `<span class="text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">ปกติ (${fee.toLocaleString()} บ./เดือน)</span>`;
+
+    return `
+      <div onclick="openStudentModal(${s.id})" class="${cardClass} p-4 rounded-2xl shadow-sm border border-slate-200 cursor-pointer hover:shadow-md transition flex flex-col justify-between gap-2">
+        <div class="flex justify-between items-start gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs text-slate-400 font-mono shrink-0">#${String(s.id).padStart(2, '0')}</span>
+              <h3 class="text-base font-bold text-slate-900 truncate">${s.name}</h3>
+            </div>
+            <div class="mt-1">${roleBadge}</div>
+          </div>
+          <div class="text-right shrink-0">
+            ${statusBadge}
+            <div class="text-lg mt-1">${balanceText}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderStudents() {
+    const query = document.getElementById("searchInput").value.trim().toLowerCase();
+    const todayDay = new Date().getDate();
+    let g = 0, n = 0, y = 0, r = 0;
+
+    const activeStudents = state.students.filter(s => !s.isRetired);
+    activeStudents.forEach(s => {
+      if (s.balance > 0) g++;
+      else if (s.balance === 0) n++;
+      else if (todayDay <= 15) y++;
+      else r++;
+    });
+
+    document.getElementById("count-students").textContent = activeStudents.length;
+    document.getElementById("stat-green").textContent = g;
+    document.getElementById("stat-normal").textContent = n;
+    document.getElementById("stat-yellow").textContent = y;
+    document.getElementById("stat-red").textContent = r;
+
+    const searchFiltered = state.students.filter(s => !query || s.name.toLowerCase().includes(query));
+    const retiredList = searchFiltered.filter(s => s.isRetired);
+    const activeFiltered = searchFiltered.filter(s => {
+      if (s.isRetired) return false;
+      if (currentFilter === "UNPAID") return s.balance < 0;
+      if (currentFilter === "GREEN") return s.balance > 0;
+      return true;
+    });
+
+    const athletes = activeFiltered.filter(s => s.isAthlete);
+    const normals = activeFiltered.filter(s => !s.isAthlete);
+
+    const showActive = currentFilter !== "RETIRED_ONLY";
+    document.getElementById("group-athlete-wrap").style.display = (showActive && currentFilter !== "NORMAL_ONLY") ? "block" : "none";
+    document.getElementById("group-normal-wrap").style.display = (showActive && currentFilter !== "ATHLETE_ONLY") ? "block" : "none";
+    document.getElementById("group-retired-wrap").style.display = (currentFilter === "ALL" || currentFilter === "RETIRED_ONLY" || (currentFilter === "UNPAID" && retiredList.some(s => s.balance < 0))) ? "block" : "none";
+
+    const retiredShown = currentFilter === "UNPAID" ? retiredList.filter(s => s.balance < 0) : retiredList;
+
+    document.getElementById("count-athlete-group").textContent = athletes.length;
+    document.getElementById("count-normal-group").textContent = normals.length;
+    document.getElementById("count-retired-group").textContent = retiredShown.length;
+
+    document.getElementById("athleteGrid").innerHTML = athletes.map(s => studentCardHTML(s, todayDay)).join("") || `<p class="text-xs text-slate-400">ไม่มีนักเรียนในกลุ่มนักกีฬา</p>`;
+    document.getElementById("normalGrid").innerHTML = normals.map(s => studentCardHTML(s, todayDay)).join("") || `<p class="text-xs text-slate-400">ไม่มีนักเรียนในกลุ่มธรรมดา</p>`;
+    document.getElementById("retiredGrid").innerHTML = retiredShown.map(s => studentCardHTML(s, todayDay)).join("") || `<p class="text-xs text-slate-400">ไม่มีรายชื่อในกลุ่มที่ลาออก</p>`;
+  }
+
+  function renderAttendance() {
+    const selectedDate = document.getElementById("attendanceDateInput").value || new Date().toISOString().slice(0, 10);
+    const query = document.getElementById("attSearchInput").value.trim().toLowerCase();
+
+    const filtered = state.students.filter(s => !s.isRetired && (!query || s.name.toLowerCase().includes(query)));
+    const athletes = filtered.filter(s => s.isAthlete);
+    const normals = filtered.filter(s => !s.isAthlete);
+
+    const buildAttCard = (s) => {
+      const dates = s.attendedDates || [];
+      const isChecked = dates.includes(selectedDate);
+      const target = COURSE_CONFIG[s.planType] ? COURSE_CONFIG[s.planType].sessions : 0;
+      const count = dates.length;
+
+      let statusTag = `<span class="text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full shrink-0">รายเดือน</span>`;
+      if (target > 0) {
+        if (count > target) statusTag = `<span class="text-[11px] bg-red-200 text-red-900 px-2 py-0.5 rounded-full font-bold shrink-0">🔴 เกิน ${count}/${target}</span>`;
+        else if (count === target) statusTag = `<span class="text-[11px] bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded-full font-bold shrink-0">🟢 ครบ ${count}/${target}</span>`;
+        else if (target - count === 1) statusTag = `<span class="text-[11px] bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full font-bold shrink-0">🟡 เหลือ 1</span>`;
+        else statusTag = `<span class="text-[11px] bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full font-bold shrink-0">${count}/${target} ครั้ง</span>`;
+      }
+
+      return `
+        <div class="${isChecked ? 'bg-emerald-50 border-emerald-400' : 'bg-white border-slate-200'} border-2 p-4 rounded-2xl shadow-sm flex flex-col justify-between gap-3">
+          <div class="flex justify-between items-center gap-2">
+            <div class="min-w-0 truncate">
+              <span class="text-xs text-slate-400 font-mono">#${String(s.id).padStart(2, '0')}</span>
+              <span class="text-base font-bold text-slate-900 ml-1">${s.name}</span>
+            </div>
+            ${statusTag}
+          </div>
+          <button onclick="toggleCheckInDate(${s.id})" class="w-full py-3 rounded-xl font-bold text-sm transition ${
+            isChecked
+              ? 'bg-emerald-600 text-white shadow-sm'
+              : 'bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white shadow-sm'
+          }">
+            ${isChecked ? `✔️ เช็คชื่อแล้ว (${formatThaiDateShort(selectedDate)})` : `👆 กดเช็คชื่อมาเรียน (${formatThaiDateShort(selectedDate)})`}
+          </button>
+        </div>
+      `;
+    };
+
+    document.getElementById("attAthleteGrid").innerHTML = athletes.map(buildAttCard).join("") || `<p class="text-xs text-slate-400">ไม่มีรายชื่อ</p>`;
+    document.getElementById("attNormalGrid").innerHTML = normals.map(buildAttCard).join("") || `<p class="text-xs text-slate-400">ไม่มีรายชื่อ</p>`;
+  }
+
+  function renderAttendanceSummary() {
+    const tbody = document.getElementById("attSummaryBody");
+    const activeStudents = state.students.filter(s => !s.isRetired);
+    tbody.innerHTML = activeStudents.map(s => {
+      const dates = s.attendedDates || [];
+      const count = dates.length;
+      const target = COURSE_CONFIG[s.planType] ? COURSE_CONFIG[s.planType].sessions : 0;
+
+      let rowClass = "bg-white hover:bg-slate-50";
+      let statusBadge = `<span class="text-xs bg-slate-100 text-slate-700 px-2 py-1 rounded-full">รายเดือน</span>`;
+
+      if (target > 0) {
+        if (count > target) {
+          rowClass = "bg-red-50 hover:bg-red-100/70";
+          statusBadge = `<span class="text-xs bg-red-200 text-red-900 px-2 py-1 rounded-full font-bold">🔴 เกินโควตา</span>`;
+        } else if (count === target) {
+          rowClass = "bg-emerald-50 hover:bg-emerald-100/70";
+          statusBadge = `<span class="text-xs bg-emerald-200 text-emerald-900 px-2 py-1 rounded-full font-bold">🟢 ครบแล้ว</span>`;
+        } else if (target - count === 1) {
+          rowClass = "bg-amber-50 hover:bg-amber-100/70";
+          statusBadge = `<span class="text-xs bg-amber-200 text-amber-900 px-2 py-1 rounded-full font-bold">🟡 เหลือ 1 ครั้ง</span>`;
+        } else {
+          statusBadge = `<span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full font-medium">เหลือ ${target - count} ครั้ง</span>`;
+        }
+      }
+
+      const dateChips = dates.length > 0
+        ? dates.map(d => `<span class="inline-block bg-white border border-slate-300 text-slate-700 text-[11px] px-1.5 py-0.5 rounded-md mr-1 mb-1">${formatThaiDateShort(d)}</span>`).join("")
+        : `<span class="text-xs text-slate-400">ยังไม่มีบันทึก</span>`;
+
+      const planText = COURSE_CONFIG[s.planType] ? COURSE_CONFIG[s.planType].short : (s.isAthlete ? "นักกีฬา (บวกเพิ่ม)" : "รายเดือนปกติ");
+
+      return `
+        <tr onclick="openAttHistoryModal(${s.id})" class="${rowClass} cursor-pointer transition">
+          <td class="p-2.5 sm:p-3 font-bold whitespace-nowrap">#${String(s.id).padStart(2, '0')} ${s.name}</td>
+          <td class="p-2.5 sm:p-3 text-xs whitespace-nowrap">${planText}</td>
+          <td class="p-2.5 sm:p-3 text-center font-bold whitespace-nowrap">${count}${target > 0 ? ' / ' + target : ''}</td>
+          <td class="p-2.5 sm:p-3">${dateChips}</td>
+          <td class="p-2.5 sm:p-3 text-center whitespace-nowrap">${statusBadge}</td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  function toggleCheckInDate(id) {
+    const s = state.students.find(x => x.id === id);
+    if (!s || s.isRetired) return;
+    const selectedDate = document.getElementById("attendanceDateInput").value || new Date().toISOString().slice(0, 10);
+    if (!Array.isArray(s.attendedDates)) s.attendedDates = [];
+
+    const idx = s.attendedDates.indexOf(selectedDate);
+    const target = COURSE_CONFIG[s.planType] ? COURSE_CONFIG[s.planType].sessions : 0;
+
+    if (idx === -1) {
+      s.attendedDates.push(selectedDate);
+      s.attendedDates.sort();
+      const count = s.attendedDates.length;
+      const quotaText = target > 0 ? ` (ครั้งที่ ${count}/${target})` : ` (รวม ${count} ครั้ง)`;
+      showToast("✅", `${s.name} มาเรียนแล้ว!`, `วันที่ ${formatThaiDateShort(selectedDate)}${quotaText}`);
+    } else {
+      s.attendedDates.splice(idx, 1);
+      showToast("↩️", `ยกเลิกเช็คชื่อ ${s.name}`, `นำวันที่ ${formatThaiDateShort(selectedDate)} ออกแล้ว`);
+    }
+
+    saveState();
+    renderAll();
+  }
+
+  function changeStudentPlan(id, planType) {
+    const s = state.students.find(x => x.id === id);
+    if (!s) return;
+    s.planType = planType;
+    saveState();
+    renderAll();
+    showToast("🎟️", `อัปเดตแพ็กเกจ ${s.name}`, COURSE_CONFIG[planType] ? COURSE_CONFIG[planType].label : "รายเดือนปกติ");
+  }
+
+  function openAttHistoryModal(id) {
+    attHistoryStudentId = id;
+    const s = state.students.find(x => x.id === id);
+    if (!s) return;
+    document.getElementById("att-hist-title").textContent = `${s.name} — มาเรียน ${(s.attendedDates || []).length} ครั้ง`;
+    document.getElementById("att-modal-plan").value = s.planType;
+    const list = document.getElementById("att-hist-list");
+    if (!s.attendedDates || s.attendedDates.length === 0) {
+      list.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">ยังไม่มีบันทึกวันที่มาเรียน</p>`;
+    } else {
+      list.innerHTML = s.attendedDates.map((d, i) => `
+        <div class="flex justify-between items-center bg-slate-50 px-3 py-2 rounded-xl border">
+          <span class="font-medium text-xs">ครั้งที่ ${i + 1}: <strong>${formatThaiDateShort(d)}</strong> (${d})</span>
+          <button onclick="removeSpecificAttDate('${d}')" class="text-xs text-red-600 hover:underline font-bold">ลบ</button>
+        </div>
+      `).join("");
+    }
+    document.getElementById("attHistoryModal").classList.remove("hidden");
+  }
+
+  function closeAttHistoryModal() { document.getElementById("attHistoryModal").classList.add("hidden"); }
+
+  function addManualAttDate() {
+    const s = state.students.find(x => x.id === attHistoryStudentId);
+    const d = document.getElementById("att-add-date").value;
+    if (!s || !d) return;
+    if (!Array.isArray(s.attendedDates)) s.attendedDates = [];
+    if (!s.attendedDates.includes(d)) {
+      s.attendedDates.push(d);
+      s.attendedDates.sort();
+      saveState();
+      renderAll();
+      openAttHistoryModal(s.id);
+      showToast("📅", `เพิ่มวันมาเรียน ${s.name}`, formatThaiDateShort(d));
+    }
+  }
+
+  function removeSpecificAttDate(dateStr) {
+    const s = state.students.find(x => x.id === attHistoryStudentId);
+    if (!s) return;
+    s.attendedDates = (s.attendedDates || []).filter(d => d !== dateStr);
+    saveState();
+    renderAll();
+    openAttHistoryModal(s.id);
+  }
+
+  function clearAllStudentDates() {
+    const s = state.students.find(x => x.id === attHistoryStudentId);
+    if (!s || !confirm(`ล้างประวัติวันที่มาเรียนทั้งหมดของ ${s.name}?`)) return;
+    s.attendedDates = [];
+    saveState();
+    renderAll();
+    openAttHistoryModal(s.id);
+  }
+
+  function openStudentModal(id) {
+    selectedStudentId = id;
+    const s = state.students.find(x => x.id === id);
+    if (!s) return;
+
+    const fee = getStudentMonthlyFee(s);
+    document.getElementById("modal-name").textContent = `#${String(s.id).padStart(2, '0')} ${s.name}`;
+    document.getElementById("modal-sub").textContent = s.isRetired
+      ? "สถานะ: กลุ่มที่ลาออก"
+      : `ปกติ: ${s.normalFee.toLocaleString()} บ. | นักกีฬาบวกเพิ่ม: +${s.athleteFee.toLocaleString()} บ. (รวม ${fee.toLocaleString()} บ.)`;
+
+    const balEl = document.getElementById("modal-balance");
+    const boxEl = document.getElementById("modal-balance-box");
+    balEl.textContent = (s.balance > 0 ? "+" : "") + s.balance.toLocaleString() + " ฿";
+    if (s.balance > 0) boxEl.className = "p-3 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 text-center";
+    else if (s.balance < 0) boxEl.className = "p-3 rounded-xl border border-red-400 bg-red-100 text-red-900 text-center";
+    else boxEl.className = "p-3 rounded-xl border border-blue-200 bg-blue-50 text-blue-800 text-center";
+
+    document.getElementById("modal-waive-box").classList.toggle("hidden", !(s.balance < 0));
+    document.getElementById("modal-active-controls").classList.toggle("hidden", s.isRetired);
+    document.getElementById("modal-edit-details").classList.toggle("hidden", s.isRetired);
+    document.getElementById("modal-delete-permanent-wrap").classList.toggle("hidden", !s.isRetired);
+
+    const retireBtn = document.getElementById("modal-retire-btn");
+    if (s.isRetired) {
+      retireBtn.textContent = "↩️ ย้ายกลับกลุ่มนักเรียนปกติ";
+      retireBtn.className = "text-xs bg-slate-700 hover:bg-slate-800 text-white font-bold px-3.5 py-2 rounded-xl shadow";
+    } else {
+      retireBtn.textContent = "🚪 ย้ายไปกลุ่มที่ลาออก";
+      retireBtn.className = "text-xs bg-red-600 hover:bg-red-700 text-white font-bold px-3.5 py-2 rounded-xl shadow";
+    }
+
+    document.getElementById("pay-amount").value = s.balance < 0 ? Math.abs(s.balance) : fee;
+    const presets = [fee, s.normalFee, s.athleteFee, 1000, 1200, 1700].filter((v, i, a) => v > 0 && a.indexOf(v) === i);
+    document.getElementById("quick-fill-buttons").innerHTML = presets.map(amt =>
+      `<button type="button" onclick="document.getElementById('pay-amount').value=${amt}" class="text-xs bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg font-medium">+${amt.toLocaleString()} บ.</button>`
+    ).join("");
+
+    const togBtn = document.getElementById("modal-toggle-athlete");
+    togBtn.textContent = s.isAthlete ? "🏅 นักกีฬา (+บวกเพิ่ม)" : "👤 ปกติ (กดเป็นนักกีฬา)";
+    togBtn.className = s.isAthlete
+      ? "px-3 py-1.5 rounded-lg font-bold border border-purple-300 bg-purple-100 text-purple-900"
+      : "px-3 py-1.5 rounded-lg font-bold border border-slate-300 bg-slate-100 text-slate-800";
+
+    document.getElementById("modal-manual-bill").textContent = fee === 0 ? "ฟรี 0 บ." : `หักยอดตอนนี้ (-${fee.toLocaleString()} บ.)`;
+
+    document.getElementById("edit-planType").value = s.planType;
+    document.getElementById("edit-normalFee").value = s.normalFee;
+    document.getElementById("edit-athleteFee").value = s.athleteFee;
+    toggleEditPlanFields();
+    document.getElementById("studentModal").classList.remove("hidden");
+  }
+
+  function closeStudentModal() { document.getElementById("studentModal").classList.add("hidden"); }
+
+  function waiveStudentDebt() {
+    const s = state.students.find(x => x.id === selectedStudentId);
+    if (!s || s.balance >= 0) return;
+    const debt = Math.abs(s.balance).toLocaleString();
+    if (!confirm(`ยืนยันล้างยอดค้างของ ${s.name} จำนวน ${debt} ฿ เป็น 0 ฿ (ไม่เก็บเงิน) ใช่ไหม?`)) return;
+
+    s.balance = 0;
+    saveState();
+    renderAll();
+    openStudentModal(s.id);
+    showToast("✂️", `ล้างยอดค้าง ${s.name} แล้ว`, `ยกยอดค้าง ${debt} ฿ เป็น 0 ฿`);
+  }
+
+  function toggleAthleteStatus() {
+    const s = state.students.find(x => x.id === selectedStudentId);
+    if (!s) return;
+
+    const oldFee = getStudentMonthlyFee(s);
+    s.isAthlete = !s.isAthlete;
+    const newFee = getStudentMonthlyFee(s);
+
+    if (s.planType === "MONTHLY" && s.balance < 0 && Math.abs(s.balance) === oldFee) {
+      s.balance = -newFee;
+    }
+
+    saveState();
+    renderAll();
+    openStudentModal(s.id);
+    showToast("🔄", `อัปเดตสถานะ ${s.name}`, s.isAthlete ? `นักกีฬา (${s.normalFee}+${s.athleteFee}=${newFee} บ.)` : `ปกติ (${newFee} บ.)`);
+  }
+
+  function manualBillStudent() {
+    const s = state.students.find(x => x.id === selectedStudentId);
+    if (!s) return;
+    const fee = getStudentMonthlyFee(s);
+    if (fee <= 0) return showToast("ℹ️", `${s.name} เรียนฟรี`, "");
+    if (!confirm(`หักค่าเรียน ${s.name} จำนวน ${fee.toLocaleString()} บาท ตอนนี้?`)) return;
+
+    s.balance -= fee;
+    saveState();
+    renderAll();
+    openStudentModal(s.id);
+    showToast("🧾", `หักยอด ${s.name} -${fee.toLocaleString()} ฿`, `Balance: ${s.balance.toLocaleString()} ฿`);
+  }
+
+  function processStudentPayment() {
+    const s = state.students.find(x => x.id === selectedStudentId);
+    const amt = Number(document.getElementById("pay-amount").value);
+    const method = document.getElementById("pay-method").value;
+    if (!s || amt <= 0) return alert("กรุณาระบุจำนวนเงิน");
+    s.balance += amt;
+    state.transactions.unshift({
+      id: Date.now(), date: new Date().toLocaleString('th-TH'), type: "INCOME",
+      title: `ค่าเรียน - ${s.name}`, method, amount: amt
+    });
+    saveState();
+    renderAll();
+    openStudentModal(s.id);
+    showToast("💰", `รับเงิน ${s.name} +${amt.toLocaleString()} ฿`, `Balance: ${s.balance > 0 ? '+' : ''}${s.balance.toLocaleString()} ฿`);
+  }
+
+  function toggleEditPlanFields() {
+    const pt = document.getElementById("edit-planType").value;
+    document.getElementById("edit-monthly-fields").style.display = pt === "MONTHLY" ? "grid" : "none";
+  }
+
+  function saveStudentEdit() {
+    const s = state.students.find(x => x.id === selectedStudentId);
+    if (!s) return;
+    s.planType = document.getElementById("edit-planType").value;
+    s.normalFee = Number(document.getElementById("edit-normalFee").value);
+    s.athleteFee = Number(document.getElementById("edit-athleteFee").value);
+    saveState();
+    renderAll();
+    openStudentModal(s.id);
+    showToast("✅", "บันทึกการแก้ไขเรียบร้อย", "");
+  }
+
+  function toggleRetiredStatus() {
+    const s = state.students.find(x => x.id === selectedStudentId);
+    if (!s) return;
+
+    if (!s.isRetired) {
+      if (s.balance < 0) {
+        const debt = Math.abs(s.balance).toLocaleString();
+        const clearDebt = confirm(
+          `${s.name} มียอดค้างอยู่ -${debt} ฿\n\n` +
+          `กด "ตกลง" = ย้ายเข้ากลุ่มที่ลาออก และล้างยอดค้างเป็น 0 ฿\n` +
+          `กด "ยกเลิก" = ย้ายเข้ากลุ่มที่ลาออก โดยคงยอดค้างสีแดงไว้ก่อน`
+        );
+        if (clearDebt) s.balance = 0;
+      } else {
+        if (!confirm(`ยืนยันย้าย ${s.name} ไปที่ "กลุ่มที่ลาออก" ใช่ไหม?`)) return;
+      }
+      s.isRetired = true;
+      saveState();
+      closeStudentModal();
+      renderAll();
+      showToast("🚪", `ย้าย ${s.name} ไปกลุ่มที่ลาออกแล้ว`, s.balance < 0 ? `ค้างยอด ${s.balance.toLocaleString()} ฿ (ไฮไลต์แดง)` : "ไม่มียอดค้าง");
+    } else {
+      if (!confirm(`ย้าย ${s.name} กลับมาอยู่ในกลุ่มนักเรียนปกติใช่ไหม?`)) return;
+      s.isRetired = false;
+      saveState();
+      closeStudentModal();
+      renderAll();
+      showToast("↩️", `ย้าย ${s.name} กลับกลุ่มปกติแล้ว`, "");
+    }
+  }
+
+  function deleteStudentPermanently() {
+    const idx = state.students.findIndex(x => x.id === selectedStudentId);
+    if (idx === -1) return;
+    const s = state.students[idx];
+
+    if (s.balance < 0) {
+      const debt = Math.abs(s.balance).toLocaleString();
+      const clearAndDelete = confirm(
+        `${s.name} มียอดค้างอยู่ -${debt} ฿\n\n` +
+        `กด "ตกลง" = ล้างยอดค้างเป็น 0 ฿ แล้วลบออกถาวร\n` +
+        `กด "ยกเลิก" = ยังไม่ลบ`
+      );
+      if (!clearAndDelete) return;
+    } else {
+      if (!confirm(`ยืนยันลบ ${s.name} ออกจากระบบถาวรใช่ไหม? (กู้คืนไม่ได้)`)) return;
+    }
+
+    const removedName = s.name;
+    state.students.splice(idx, 1);
+    saveState();
+    closeStudentModal();
+    renderAll();
+    showToast("🗑️", `ลบ ${removedName} ถาวรแล้ว`, "นำออกจากรายชื่อเรียบร้อย");
+  }
+
+  function openAddStudentModal() { document.getElementById("addModal").classList.remove("hidden"); }
+  function closeAddStudentModal() { document.getElementById("addModal").classList.add("hidden"); }
+  function onNewPlanChange() {
+    const pt = document.getElementById("new-planType").value;
+    document.getElementById("new-monthly-box").style.display = pt === "MONTHLY" ? "grid" : "none";
+  }
+  function addNewStudent() {
+    const name = document.getElementById("new-name").value.trim();
+    if (!name) return alert("กรุณาใส่ชื่อ");
+    const planType = document.getElementById("new-planType").value;
+    const normalFee = Number(document.getElementById("new-normalFee").value) || 0;
+    const athleteFee = Number(document.getElementById("new-athleteFee").value) || 0;
+    const isAthlete = document.getElementById("new-isAthlete").checked;
+    const newId = state.students.length ? Math.max(...state.students.map(s => s.id)) + 1 : 1;
+    const initialFee = getStudentMonthlyFee({ planType, normalFee, athleteFee, isAthlete });
+
+    state.students.push({
+      id: newId, name, planType, normalFee, athleteFee, isAthlete, isRetired: false,
+      balance: -initialFee, attendedDates: [], lastBilledMonth: getCurrentYearMonth()
+    });
+    document.getElementById("new-name").value = "";
+    saveState();
+    renderAll();
+    closeAddStudentModal();
+    showToast("👤", `เพิ่มนักเรียน ${name} แล้ว`, "");
+  }
+
+  function updateQuickPayPrice() {
+    const type = document.getElementById("qp-type").value;
+    const qty = Number(document.getElementById("qp-qty").value) || 1;
+    if (type === "PRIVATE") document.getElementById("qp-amount").value = 500 * qty;
+  }
+  function submitQuickPay() {
+    const typeEl = document.getElementById("qp-type");
+    const typeLabel = typeEl.options[typeEl.selectedIndex].text;
+    const student = document.getElementById("qp-student").value.trim() || "ไม่ระบุชื่อ";
+    const qty = document.getElementById("qp-qty").value;
+    const amount = Number(document.getElementById("qp-amount").value);
+    const method = document.getElementById("qp-method").value;
+    const note = document.getElementById("qp-note").value.trim();
+    if (amount <= 0) return alert("กรุณาระบุยอดเงิน");
+    state.transactions.unshift({
+      id: Date.now(), date: new Date().toLocaleString('th-TH'), type: "INCOME",
+      title: `${typeLabel} - ${student} (${qty}) ${note ? '[' + note + ']' : ''}`, method, amount
+    });
+    document.getElementById("qp-student").value = "";
+    document.getElementById("qp-note").value = "";
+    saveState(); renderAll();
+    showToast("💰", "บันทึกรายรับเรียบร้อย", `+${amount.toLocaleString()} ฿`);
+  }
+  function submitExpense() {
+    const cat = document.getElementById("ex-category").value;
+    const detail = document.getElementById("ex-detail").value.trim();
+    const amount = Number(document.getElementById("ex-amount").value);
+    if (amount <= 0) return alert("กรุณาระบุจำนวนเงิน");
+    state.transactions.unshift({
+      id: Date.now(), date: new Date().toLocaleString('th-TH'), type: "EXPENSE",
+      title: `[รายจ่าย] ${cat}${detail ? ': ' + detail : ''}`, method: "จ่ายออก", amount: -amount
+    });
+    document.getElementById("ex-detail").value = "";
+    document.getElementById("ex-amount").value = "";
+    saveState(); renderAll();
+    showToast("💸", "บันทึกรายจ่ายเรียบร้อย", `-${amount.toLocaleString()} ฿`);
+  }
+
+  function getAccountingTransactions() {
+    return state.transactions.filter(t => t.type === "INCOME" || t.type === "EXPENSE");
+  }
+
+  function renderSummary() {
+    const accountingTx = getAccountingTransactions();
+    let income = 0, expense = 0;
+    accountingTx.forEach(t => {
+      if (t.type === "INCOME") income += t.amount;
+      if (t.type === "EXPENSE") expense += Math.abs(t.amount);
+    });
+    document.getElementById("sum-income").textContent = income.toLocaleString() + " ฿";
+    document.getElementById("sum-expense").textContent = expense.toLocaleString() + " ฿";
+    document.getElementById("sum-net").textContent = (income - expense).toLocaleString() + " ฿";
+    document.getElementById("txTableBody").innerHTML = accountingTx.slice(0, 100).map(t => {
+      const amtClass = t.type === "EXPENSE" ? "text-red-600 font-bold" : "text-emerald-600 font-bold";
+      return `<tr>
+        <td class="p-2.5 whitespace-nowrap text-slate-500">${t.date}</td>
+        <td class="p-2.5">${t.type}</td>
+        <td class="p-2.5 font-medium">${t.title}</td>
+        <td class="p-2.5">${t.method}</td>
+        <td class="p-2.5 text-right ${amtClass}">${t.amount > 0 ? '+' : ''}${t.amount.toLocaleString()} ฿</td>
+      </tr>`;
+    }).join("");
+  }
+
+  function exportCSV() {
+    let csv = "\uFEFFวัน-เวลา,ประเภท,รายการ,ช่องทาง,จำนวนเงิน\n";
+    getAccountingTransactions().forEach(t => {
+      csv += `"${t.date}","${t.type}","${t.title.replace(/"/g, '""')}","${t.method}",${t.amount}\n`;
+    });
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `Yaowaluck_Taekwondo_Account_${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+  }
+
+  function switchTab(tab) {
+    ["students", "attendance", "att-summary", "quickpay", "expenses", "summary", "settings"].forEach(t => {
+      document.getElementById(`view-${t}`).classList.add("hidden");
+      document.getElementById(`tab-${t}`).className = "text-slate-300 hover:bg-slate-700 px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0";
+    });
+    document.getElementById(`view-${tab}`).classList.remove("hidden");
+    document.getElementById(`tab-${tab}`).className = "tab-active px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0";
+  }
+
+  init();
+</script>
+</body>
+</html>
