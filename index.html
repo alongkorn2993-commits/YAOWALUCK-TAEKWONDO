@@ -100,10 +100,7 @@
       </div>
 
       <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap shrink-0">
-        <!-- Auth Status & Buttons -->
         <div id="authHeaderBox" class="flex items-center gap-1.5"></div>
-
-        <!-- Admin/Executive Quick Actions -->
         <button id="btn-header-add" onclick="openAddStudentModal()" class="hidden bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium px-2.5 sm:px-3 py-2 rounded-lg shadow whitespace-nowrap">
           + เพิ่มนักเรียน
         </button>
@@ -164,7 +161,7 @@
 
       <div class="flex flex-col md:flex-row gap-2 mb-4">
         <input type="text" id="searchInput" oninput="renderStudents()" placeholder="🔍 ค้นหาชื่อนักเรียน..." class="w-full md:w-64 px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-slate-800">
-        <div class="flex gap-1.5 overflow-x-auto nav-scroll text-xs pb-0.5">
+        <div class="flex gap-1.5 overflow-x-auto nav-scroll text-xs pb-0.5 flex-1">
           <button onclick="setFilter('ALL')" id="filter-ALL" class="bg-slate-800 text-white px-3 py-2 rounded-xl font-medium whitespace-nowrap shrink-0">แยกกลุ่ม</button>
           <button onclick="setFilter('ATHLETE_ONLY')" id="filter-ATHLETE_ONLY" class="bg-white border border-slate-300 px-3 py-2 rounded-xl font-medium whitespace-nowrap shrink-0">🏅 เฉพาะนักกีฬา</button>
           <button onclick="setFilter('NORMAL_ONLY')" id="filter-NORMAL_ONLY" class="bg-white border border-slate-300 px-3 py-2 rounded-xl font-medium whitespace-nowrap shrink-0">👤 เฉพาะธรรมดา</button>
@@ -172,6 +169,9 @@
           <button onclick="setFilter('GREEN')" id="filter-GREEN" class="bg-white border border-slate-300 px-3 py-2 rounded-xl font-medium whitespace-nowrap shrink-0">จ่ายล่วงหน้า</button>
           <button onclick="setFilter('RETIRED_ONLY')" id="filter-RETIRED_ONLY" class="bg-white border border-slate-300 px-3 py-2 rounded-xl font-medium whitespace-nowrap shrink-0">🚪 กลุ่มที่ลาออก</button>
         </div>
+        <button id="btn-clear-all-balances" onclick="clearAllStudentsBalance()" class="hidden bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow whitespace-nowrap shrink-0">
+          🧹 ล้างยอดค้างทุกคน (Admin)
+        </button>
       </div>
 
       <div id="group-athlete-wrap" class="mb-6">
@@ -233,7 +233,7 @@
       </div>
     </section>
 
-    <!-- TAB 3: ATTENDANCE SUMMARY TABLE (PUBLIC / PARENTS + STAFF) -->
+    <!-- TAB 3: ATTENDANCE SUMMARY TABLE -->
     <section id="view-att-summary" class="space-y-4">
       <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-2">
         <div>
@@ -359,12 +359,15 @@
       </div>
 
       <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-        <div class="flex justify-between items-center mb-3">
-          <h3 class="font-bold text-sm">📜 ประวัติรายรับ-รายจ่ายล่าสุด</h3>
+        <div class="flex justify-between items-center mb-3 gap-2 flex-wrap">
+          <div>
+            <h3 class="font-bold text-sm">📜 ประวัติรายรับ-รายจ่ายล่าสุด</h3>
+            <p id="tx-delete-hint" class="text-[11px] text-slate-400">การลบรายการรายรับ-รายจ่ายสงวนสิทธิ์เฉพาะ Admin</p>
+          </div>
           <button onclick="exportCSV()" class="bg-slate-800 text-white text-xs px-3 py-1.5 rounded-lg">📥 Export CSV</button>
         </div>
         <div class="overflow-x-auto nav-scroll">
-          <table class="w-full text-left text-xs min-w-[540px]">
+          <table class="w-full text-left text-xs min-w-[600px]">
             <thead class="bg-slate-100 text-slate-600 border-b">
               <tr>
                 <th class="p-2.5">วัน-เวลา</th>
@@ -372,6 +375,7 @@
                 <th class="p-2.5">รายการ / ชื่อ</th>
                 <th class="p-2.5">ช่องทาง</th>
                 <th class="p-2.5 text-right">จำนวนเงิน</th>
+                <th id="tx-action-th" class="p-2.5 text-right hidden">จัดการ</th>
               </tr>
             </thead>
             <tbody id="txTableBody" class="divide-y divide-slate-100"></tbody>
@@ -382,18 +386,14 @@
 
     <!-- TAB 7: SETTINGS & ADMIN USER MANAGEMENT -->
     <section id="view-settings" class="hidden space-y-4 max-w-2xl mx-auto">
-
-      <!-- ADMIN ONLY: USER & ROLE MANAGEMENT -->
       <div id="admin-user-panel" class="hidden bg-white p-4 sm:p-5 rounded-2xl shadow-sm border-2 border-indigo-200 space-y-4 text-sm">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-base font-bold text-indigo-950">🛡️ จัดการผู้ใช้งาน & สิทธิ์การเข้าถึง (เฉพาะ Admin)</h2>
-            <p class="text-xs text-slate-500">สร้าง User ใหม่ เลือกสิทธิ์ หรือรีเซ็ตรหัสผ่านเป็นค่าเริ่มต้น (200137)</p>
-          </div>
+        <div>
+          <h2 class="text-base font-bold text-indigo-950">🛡️ จัดการผู้ใช้งาน & สิทธิ์การเข้าถึง (เฉพาะ Admin)</h2>
+          <p class="text-xs text-slate-500">สร้าง User ใหม่ เลือกสิทธิ์ หรือรีเซ็ตรหัสผ่านเป็นค่าเริ่มต้น (200137)</p>
         </div>
 
         <div class="bg-indigo-50/70 p-3.5 rounded-xl border border-indigo-200 space-y-3">
-          <p class="text-xs font-bold text-indigo-900">+ สร้างผู้ใช้งานใหม่ (รหัสเริ่มต้น 200137 บังคับ/เลือกเปลี่ยนตอนล็อกอินครั้งแรก)</p>
+          <p class="text-xs font-bold text-indigo-900">+ สร้างผู้ใช้งานใหม่ (รหัสเริ่มต้น 200137)</p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
               <label class="block text-xs font-medium mb-1">Username (ภาษาอังกฤษพิมพ์เล็ก)</label>
@@ -404,7 +404,7 @@
               <select id="new-user-role" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white">
                 <option value="COACH">ครูสอน (เช็คชื่อ + ตารางสรุปมาเรียน)</option>
                 <option value="EXEC">ผู้บริหารยิม (เข้าได้ทุกหมวด)</option>
-                <option value="ADMIN">Admin (เข้าได้ทุกหมวด + สร้าง User)</option>
+                <option value="ADMIN">Admin (เข้าได้ทุกหมวด + สร้าง User + ลบยอด)</option>
               </select>
             </div>
           </div>
@@ -428,7 +428,6 @@
         </div>
       </div>
 
-      <!-- SYNC SETTINGS -->
       <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4 text-sm">
         <h2 class="text-base font-bold">⚙️ ตั้งค่าการซิงก์ข้ามเครื่อง & Google Sheets</h2>
         <p class="text-xs text-slate-500">เชื่อมต่อฐานข้อมูล Firebase และ Google Sheet อัตโนมัติเรียบร้อยแล้ว</p>
@@ -455,20 +454,16 @@
     <div class="w-full max-w-xs flex flex-col items-center">
       <div class="w-full flex justify-between items-center mb-3">
         <span id="pinModalBadge" class="text-[11px] bg-white/15 px-2.5 py-1 rounded-full font-medium">🔐 เข้าสู่ระบบเจ้าหน้าที่</span>
-        <button id="pinCloseBtn" onclick="closePinModal()" class="text-slate-300 hover:text-white text-sm px-2 py-1 rounded-lg bg-white/10">
-          ✕ ปิด
-        </button>
+        <button id="pinCloseBtn" onclick="closePinModal()" class="text-slate-300 hover:text-white text-sm px-2 py-1 rounded-lg bg-white/10">✕ ปิด</button>
       </div>
 
       <h2 id="pinModalTitle" class="text-lg font-bold text-center">ลงชื่อเข้าใช้งาน</h2>
       <p id="pinModalSubtitle" class="text-xs text-slate-300 text-center mt-0.5 mb-3">เลือกบัญชีและกดรหัส PIN 6 หลัก</p>
 
-      <!-- Username Selector (Shown in LOGIN mode) -->
       <div id="pinUserSelectWrap" class="w-full mb-4">
         <select id="pinUsernameSelect" onchange="onPinUserChange()" class="w-full bg-slate-800/90 border border-slate-600 text-white rounded-2xl px-3.5 py-2.5 text-sm font-bold text-center focus:outline-none focus:ring-2 focus:ring-emerald-400"></select>
       </div>
 
-      <!-- 6 PIN Dots -->
       <div id="pinDotsWrap" class="flex gap-3.5 my-3">
         <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-white/70 transition"></span>
         <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-white/70 transition"></span>
@@ -480,7 +475,6 @@
 
       <p id="pinErrorMsg" class="text-xs text-rose-400 h-4 mb-2 text-center font-medium"></p>
 
-      <!-- iPhone Numeric Keypad -->
       <div class="grid grid-cols-3 gap-3.5 my-1">
         <button type="button" onclick="pressPinKey('1')" class="iphone-key"><span class="text-2xl font-semibold leading-none">1</span><span class="text-[9px] tracking-widest opacity-60 mt-0.5">&nbsp;</span></button>
         <button type="button" onclick="pressPinKey('2')" class="iphone-key"><span class="text-2xl font-semibold leading-none">2</span><span class="text-[9px] tracking-widest opacity-60 mt-0.5">ABC</span></button>
@@ -496,7 +490,6 @@
         <button type="button" onclick="backspacePinKey()" class="text-sm text-slate-200 hover:text-white font-bold flex items-center justify-center">⌫ ลบ</button>
       </div>
 
-      <!-- Optional Skip Button on First Login Password Change -->
       <button id="pinSkipChangeBtn" onclick="skipFirstLoginChange()" class="hidden mt-5 text-xs bg-white/15 hover:bg-white/25 text-slate-200 px-4 py-2 rounded-full font-medium">
         ข้ามไปก่อน (ใช้รหัสเดิม 200137) →
       </button>
@@ -520,9 +513,9 @@
       </div>
 
       <div id="modal-waive-box" class="hidden bg-red-50 border border-red-300 rounded-xl p-3 space-y-2">
-        <p class="text-xs font-bold text-red-900">⚠️ รายชื่อนี้มียอดค้างอยู่ หากไม่เรียกเก็บต่อสามารถล้างยอดค้างเป็น 0 ฿ ได้</p>
+        <p class="text-xs font-bold text-red-900">⚠️ รายชื่อนี้มียอดค้างอยู่ สามารถล้างยอดค้างเป็น 0 ฿ ได้ (ไม่กระทบรายรับ)</p>
         <button type="button" onclick="waiveStudentDebt()" class="w-full bg-red-700 hover:bg-red-800 text-white text-xs font-bold py-2 rounded-lg">
-          ✂️ ล้างยอดค้าง (ปรับเป็น 0 ฿ ไม่เก็บเงิน)
+          ✂️ ล้างยอดค้างคนนี้ (ปรับเป็น 0 ฿)
         </button>
       </div>
 
@@ -730,7 +723,7 @@
     appsScriptUrl: DEFAULT_APPS_SCRIPT_URL
   };
 
-  let currentUser = null; // null = ผู้ปกครอง (PARENT)
+  let currentUser = null;
   let currentTab = "att-summary";
   let currentFilter = "ALL";
   let selectedStudentId = null;
@@ -740,14 +733,17 @@
   let pollTimer = null;
   let lastSyncedHash = "";
 
-  // PIN Pad State
-  let pinMode = "LOGIN"; // LOGIN | FIRST_CHANGE_STEP1 | FIRST_CHANGE_STEP2 | VOLUNTARY_CHANGE_STEP1 | VOLUNTARY_CHANGE_STEP2
+  let pinMode = "LOGIN";
   let pinBuffer = "";
   let pinTempNew = "";
   let pinPendingTab = null;
 
   function getCurrentRole() {
     return currentUser ? currentUser.role : "PARENT";
+  }
+
+  function isAdmin() {
+    return getCurrentRole() === "ADMIN";
   }
 
   function canAccessTab(tabName) {
@@ -878,7 +874,12 @@
     const canManageStudents = role === "ADMIN" || role === "EXEC";
     document.getElementById("btn-header-add").classList.toggle("hidden", !canManageStudents);
     document.getElementById("btn-header-bill").classList.toggle("hidden", !canManageStudents);
-    document.getElementById("admin-user-panel").classList.toggle("hidden", role !== "ADMIN");
+    document.getElementById("btn-clear-all-balances").classList.toggle("hidden", !isAdmin());
+    document.getElementById("admin-user-panel").classList.toggle("hidden", !isAdmin());
+    document.getElementById("tx-action-th").classList.toggle("hidden", !isAdmin());
+    document.getElementById("tx-delete-hint").textContent = isAdmin()
+      ? "Admin สามารถลบรายการรายรับ-รายจ่ายได้ (จะมีผลต่อยอดสรุป)"
+      : "การลบรายการรายรับ-รายจ่ายสงวนสิทธิ์เฉพาะ Admin";
 
     const allTabs = ["students", "attendance", "att-summary", "quickpay", "expenses", "summary", "settings"];
     allTabs.forEach(t => {
@@ -891,6 +892,7 @@
     }
     activateTabView(currentTab);
     renderAdminUsersTable();
+    renderSummary();
   }
 
   function renderAdminUsersTable() {
@@ -910,7 +912,7 @@
   }
 
   function adminCreateUser() {
-    if (getCurrentRole() !== "ADMIN") return;
+    if (!isAdmin()) return;
     const username = document.getElementById("new-user-username").value.trim().toLowerCase();
     const role = document.getElementById("new-user-role").value;
     if (!username || !/^[a-z0-9_]+$/.test(username)) {
@@ -927,7 +929,7 @@
   }
 
   function adminResetUserPin(username) {
-    if (getCurrentRole() !== "ADMIN") return;
+    if (!isAdmin()) return;
     const u = state.users.find(x => x.username === username);
     if (!u || !confirm(`รีเซ็ตรหัส PIN ของ ${username} กลับเป็น 200137?`)) return;
     u.pin = "200137";
@@ -938,12 +940,48 @@
   }
 
   function adminDeleteUser(username) {
-    if (getCurrentRole() !== "ADMIN" || username === "banktkd") return;
+    if (!isAdmin() || username === "banktkd") return;
     if (!confirm(`ลบผู้ใช้ ${username} ออกจากระบบ?`)) return;
     state.users = state.users.filter(u => u.username !== username);
     saveState();
     renderAdminUsersTable();
     showToast("🗑️", `ลบผู้ใช้ ${username} แล้ว`, "");
+  }
+
+  function clearAllStudentsBalance() {
+    if (!isAdmin()) {
+      return showToast("🔒", "เฉพาะ Admin เท่านั้น", "ไม่สามารถล้างยอดค้างทุกคนได้");
+    }
+    const debtCount = state.students.filter(s => s.balance < 0).length;
+    if (debtCount === 0) {
+      return showToast("ℹ️", "ไม่มียอดค้างในระบบ", "นักเรียนทุกคนไม่มียอดติดลบ");
+    }
+    if (!confirm(`ยืนยันล้างยอดค้างของนักเรียนทุกคน (${debtCount} คน) ให้เป็น 0 ฿ ใช่ไหม?`)) return;
+    const typed = prompt('พิมพ์คำว่า RESET เพื่อยืนยันการล้างยอดค้างทุกคน:');
+    if (typed !== "RESET") {
+      return showToast("↩️", "ยกเลิกการล้างยอด", "ไม่ได้พิมพ์ RESET");
+    }
+
+    state.students.forEach(s => {
+      if (s.balance < 0) s.balance = 0;
+    });
+    saveState();
+    renderAll();
+    showToast("🧹", "ล้างยอดค้างทุกคนแล้ว", `ปรับยอดติดลบของนักเรียน ${debtCount} คนเป็น 0 ฿`);
+  }
+
+  function deleteTransactionById(txId) {
+    if (!isAdmin()) {
+      return showToast("🔒", "เฉพาะ Admin เท่านั้น", "ไม่สามารถลบรายการรายรับ-รายจ่ายได้");
+    }
+    const tx = state.transactions.find(t => String(t.id) === String(txId));
+    if (!tx) return;
+    if (!confirm(`ยืนยันลบรายการ "${tx.title}" (${tx.amount > 0 ? '+' : ''}${tx.amount.toLocaleString()} ฿) ใช่ไหม?`)) return;
+
+    state.transactions = state.transactions.filter(t => String(t.id) !== String(txId));
+    saveState();
+    renderSummary();
+    showToast("🗑️", "ลบรายการบัญชีแล้ว", tx.title);
   }
 
   // --- IPHONE PIN AUTH MODAL LOGIC ---
@@ -1932,14 +1970,21 @@
     document.getElementById("sum-income").textContent = income.toLocaleString() + " ฿";
     document.getElementById("sum-expense").textContent = expense.toLocaleString() + " ฿";
     document.getElementById("sum-net").textContent = (income - expense).toLocaleString() + " ฿";
+    const adminMode = isAdmin();
+    document.getElementById("tx-action-th").classList.toggle("hidden", !adminMode);
+
     document.getElementById("txTableBody").innerHTML = accountingTx.slice(0, 100).map(t => {
       const amtClass = t.type === "EXPENSE" ? "text-red-600 font-bold" : "text-emerald-600 font-bold";
+      const actionCell = adminMode
+        ? `<td class="p-2.5 text-right whitespace-nowrap"><button onclick="deleteTransactionById('${t.id}')" class="bg-red-100 hover:bg-red-200 text-red-700 px-2.5 py-1 rounded-lg font-bold">ลบ</button></td>`
+        : "";
       return `<tr>
         <td class="p-2.5 whitespace-nowrap text-slate-500">${t.date}</td>
         <td class="p-2.5">${t.type}</td>
         <td class="p-2.5 font-medium">${t.title}</td>
         <td class="p-2.5">${t.method}</td>
         <td class="p-2.5 text-right ${amtClass}">${t.amount > 0 ? '+' : ''}${t.amount.toLocaleString()} ฿</td>
+        ${actionCell}
       </tr>`;
     }).join("");
   }
