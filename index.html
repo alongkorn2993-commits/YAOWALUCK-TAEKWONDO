@@ -63,9 +63,14 @@
   <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md" style="padding-top: env(safe-area-inset-top);">
     <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2">
       <div class="min-w-0">
-        <h1 class="text-base sm:text-lg font-bold tracking-wide flex items-center gap-2 truncate">
-          🥋 YAOWALUCK TAEKWONDO
-        </h1>
+        <div class="flex items-center gap-2">
+          <h1 class="text-base sm:text-lg font-bold tracking-wide truncate">
+            🥋 YAOWALUCK TAEKWONDO
+          </h1>
+          <span id="syncBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 font-medium shrink-0">
+            ⚪ ออฟไลน์ (ในเครื่อง)
+          </span>
+        </div>
         <p class="text-[11px] sm:text-xs text-slate-300 truncate" id="currentDateDisplay">กำลังโหลดวันที่...</p>
       </div>
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -347,14 +352,19 @@
     <!-- TAB 7: SETTINGS -->
     <section id="view-settings" class="hidden">
       <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 max-w-xl mx-auto space-y-4 text-sm">
-        <h2 class="text-base font-bold">⚙️ ตั้งค่าการซิงก์ข้อมูล (Firebase Realtime DB)</h2>
-        <p class="text-xs text-slate-500">ใส่ URL ของ Firebase Realtime Database เพื่อซิงก์ข้อมูลแบบเรียลไทม์ทุกเครื่อง</p>
+        <h2 class="text-base font-bold">⚙️ ตั้งค่าการซิงก์ข้ามเครื่อง & Google Sheets</h2>
+        <p class="text-xs text-slate-500">ใส่ URL ของ Firebase เพื่อให้ 2 เครื่องอัปเดตตรงกันทันที และใส่ Apps Script URL เพื่อเก็บสำรองลง Google Sheet อัตโนมัติ</p>
         <div>
-          <label class="block font-medium mb-1">Firebase Database URL</label>
+          <label class="block font-medium mb-1">1. Firebase Realtime Database URL (ซิงก์สดข้ามเครื่อง)</label>
           <input type="text" id="firebaseUrlInput" placeholder="https://....firebasedatabase.app" class="w-full border border-slate-300 rounded-xl px-3 py-2">
         </div>
-        <div class="flex flex-wrap gap-2">
-          <button onclick="saveFirebaseUrl()" class="bg-slate-800 text-white px-4 py-2 rounded-xl font-medium">บันทึกการตั้งค่า</button>
+        <div>
+          <label class="block font-medium mb-1">2. Google Apps Script Web App URL (สำรองลง Google Sheet)</label>
+          <input type="text" id="appsScriptUrlInput" placeholder="https://script.google.com/macros/s/..../exec" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+        </div>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button onclick="saveSyncSettings()" class="bg-slate-800 text-white px-4 py-2 rounded-xl font-medium">💾 บันทึกการตั้งค่า</button>
+          <button onclick="pushBackupToGoogleSheet(true)" class="bg-emerald-600 text-white px-4 py-2 rounded-xl font-medium">📤 ส่งข้อมูลไป Google Sheet ทันที</button>
           <button onclick="resetDemoData()" class="bg-red-100 text-red-700 px-4 py-2 rounded-xl font-medium">รีเซ็ตข้อมูลเริ่มต้น 16 คน</button>
         </div>
       </div>
@@ -531,6 +541,10 @@
   </div>
 
 <script>
+  // ใส่ลิงก์ถาวรตรงนี้ได้ (ถ้าใส่ไว้ เปิดเครื่องไหนก็ซิงก์ทันทีโดยไม่ต้องกรอกในหน้าตั้งค่า)
+  const DEFAULT_FIREBASE_URL = "";
+  const DEFAULT_APPS_SCRIPT_URL = "";
+
   const INITIAL_STUDENTS = [
     { id: 1, name: "ไอซ์", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
     { id: 2, name: "ภูเขา", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
@@ -557,11 +571,14 @@
     COURSE_20: { label: "20 ครั้ง/เดือน (2,000 บ.)", short: "20 ครั้ง (2,000 บ.)", fee: 2000, sessions: 20 }
   };
 
-  let state = { students: [], transactions: [], firebaseUrl: "" };
+  let state = { students: [], transactions: [], firebaseUrl: DEFAULT_FIREBASE_URL, appsScriptUrl: DEFAULT_APPS_SCRIPT_URL };
   let currentFilter = "ALL";
   let selectedStudentId = null;
   let attHistoryStudentId = null;
   let toastTimer = null;
+  let liveStream = null;
+  let pollTimer = null;
+  let lastSyncedHash = "";
 
   function showToast(icon, title, desc) {
     const box = document.getElementById("toastBox");
@@ -571,6 +588,20 @@
     box.classList.remove("hidden");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => box.classList.add("hidden"), 2800);
+  }
+
+  function setSyncStatus(mode, text) {
+    const badge = document.getElementById("syncBadge");
+    if (mode === "live") {
+      badge.className = "text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold shrink-0";
+      badge.textContent = "🟢 " + text;
+    } else if (mode === "syncing") {
+      badge.className = "text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold shrink-0";
+      badge.textContent = "🟡 " + text;
+    } else {
+      badge.className = "text-[10px] px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 font-medium shrink-0";
+      badge.textContent = "⚪ " + text;
+    }
   }
 
   function formatThaiDateShort(isoDateStr) {
@@ -598,19 +629,26 @@
         if (!Array.isArray(s.attendedDates)) s.attendedDates = [];
         s.isRetired = Boolean(s.isRetired);
       });
+      if (!state.firebaseUrl && DEFAULT_FIREBASE_URL) state.firebaseUrl = DEFAULT_FIREBASE_URL;
+      if (!state.appsScriptUrl && DEFAULT_APPS_SCRIPT_URL) state.appsScriptUrl = DEFAULT_APPS_SCRIPT_URL;
     } else {
       state.students = INITIAL_STUDENTS.map(s => ({ ...s, attendedDates: [], lastBilledMonth: currentYM }));
       state.transactions = [];
-      saveState();
+      localStorage.setItem("ytkd_billing_v4", JSON.stringify(state));
     }
 
     document.getElementById("attendanceDateInput").value = todayISO;
     document.getElementById("att-add-date").value = todayISO;
     document.getElementById("firebaseUrlInput").value = state.firebaseUrl || "";
+    document.getElementById("appsScriptUrlInput").value = state.appsScriptUrl || "";
     updateDateHeader();
-    runAutoMonthlyBilling(currentYM);
-    renderAll();
-    if (state.firebaseUrl) syncFromFirebase();
+
+    if (state.firebaseUrl) {
+      startRealtimeSync();
+    } else {
+      runAutoMonthlyBilling(currentYM);
+      renderAll();
+    }
   }
 
   function getCurrentYearMonth(offsetMonths = 0) {
@@ -652,39 +690,158 @@
     showToast("⚡", `ตัดยอดรอบ ${nextYM} เรียบร้อย`, "หักยอด Balance เฉพาะนักเรียนที่ยังเรียนอยู่");
   }
 
-  function saveState() {
+  function applyRemotePayload(data) {
+    if (!data || !data.students) return;
+    const rawList = Array.isArray(data.students) ? data.students : Object.values(data.students);
+    const cleanedStudents = rawList.filter(Boolean).map(s => ({
+      ...s,
+      attendedDates: Array.isArray(s.attendedDates) ? s.attendedDates : [],
+      isRetired: Boolean(s.isRetired)
+    }));
+    const cleanedTx = Array.isArray(data.transactions) ? data.transactions : (data.transactions ? Object.values(data.transactions) : []);
+
+    const newHash = JSON.stringify({ students: cleanedStudents, transactions: cleanedTx });
+    if (newHash === lastSyncedHash) return;
+
+    lastSyncedHash = newHash;
+    state.students = cleanedStudents;
+    state.transactions = cleanedTx;
     localStorage.setItem("ytkd_billing_v4", JSON.stringify(state));
-    if (state.firebaseUrl) {
-      fetch(`${state.firebaseUrl.replace(/\/$/, "")}/ytkd_data.json`, {
-        method: "PUT",
-        body: JSON.stringify(state)
-      }).catch(err => console.error(err));
+    renderAll();
+    if (selectedStudentId && !document.getElementById("studentModal").classList.contains("hidden")) {
+      if (state.students.some(s => s.id === selectedStudentId)) openStudentModal(selectedStudentId);
+      else closeStudentModal();
     }
   }
 
-  async function syncFromFirebase() {
+  async function startRealtimeSync() {
+    if (liveStream) { liveStream.close(); liveStream = null; }
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+
+    const baseUrl = (state.firebaseUrl || "").replace(/\/$/, "");
+    if (!baseUrl) {
+      setSyncStatus("offline", "ออฟไลน์ (ในเครื่อง)");
+      return;
+    }
+
+    const endpoint = `${baseUrl}/ytkd_gym.json`;
+    setSyncStatus("syncing", "กำลังเชื่อมต่อ...");
+
+    // โหลดข้อมูลล่าสุดจากคลาวด์ก่อนเสมอเพื่อไม่ให้เครื่องใหม่ทับเครื่องเก่า
     try {
-      const res = await fetch(`${state.firebaseUrl.replace(/\/$/, "")}/ytkd_data.json`);
-      const data = await res.json();
-      if (data && data.students) {
-        state.students = data.students.map(s => ({ ...s, attendedDates: s.attendedDates || [], isRetired: Boolean(s.isRetired) }));
-        state.transactions = data.transactions || [];
-        localStorage.setItem("ytkd_billing_v4", JSON.stringify(state));
-        renderAll();
+      const res = await fetch(endpoint);
+      const remoteData = await res.json();
+      if (remoteData && remoteData.students) {
+        applyRemotePayload(remoteData);
+        runAutoMonthlyBilling(getCurrentYearMonth());
+      } else {
+        // คลาวด์ยังว่างอยู่ ให้ส่งข้อมูลเริ่มต้นขึ้นคลาวด์
+        runAutoMonthlyBilling(getCurrentYearMonth());
+        await pushFullStateToFirebase();
       }
+    } catch (e) {
+      console.error(e);
+      renderAll();
+    }
+
+    // เปิด SSE Stream รับอัปเดตสดแบบ Real-time ทันทีที่อีกเครื่องกด
+    try {
+      liveStream = new EventSource(endpoint);
+      liveStream.addEventListener("put", (e) => {
+        const msg = JSON.parse(e.data);
+        if (msg.path === "/" && msg.data) {
+          applyRemotePayload(msg.data);
+        } else {
+          fetch(endpoint).then(r => r.json()).then(applyRemotePayload).catch(() => {});
+        }
+        setSyncStatus("live", "ซิงก์สดออนไลน์");
+      });
+      liveStream.addEventListener("patch", () => {
+        fetch(endpoint).then(r => r.json()).then(applyRemotePayload).catch(() => {});
+        setSyncStatus("live", "ซิงก์สดออนไลน์");
+      });
+      liveStream.onopen = () => setSyncStatus("live", "ซิงก์สดออนไลน์");
+      liveStream.onerror = () => setSyncStatus("syncing", "กำลังเชื่อมใหม่...");
     } catch (e) {}
+
+    // สำรองเช็กซ้ำทุก 4 วินาทีเผื่อมือถือพักหน้าจอ
+    pollTimer = setInterval(() => {
+      fetch(endpoint).then(r => r.json()).then(applyRemotePayload).catch(() => {});
+    }, 4000);
   }
 
-  function saveFirebaseUrl() {
+  async function pushFullStateToFirebase() {
+    const baseUrl = (state.firebaseUrl || "").replace(/\/$/, "");
+    if (!baseUrl) return;
+    const payload = { students: state.students, transactions: state.transactions, updatedAt: Date.now() };
+    lastSyncedHash = JSON.stringify({ students: state.students, transactions: state.transactions });
+    await fetch(`${baseUrl}/ytkd_gym.json`, {
+      method: "PUT",
+      body: JSON.stringify(payload)
+    });
+  }
+
+  function pushBackupToGoogleSheet(notify = false) {
+    const scriptUrl = (state.appsScriptUrl || "").trim();
+    if (!scriptUrl) {
+      if (notify) alert("กรุณาใส่ Google Apps Script Web App URL ก่อนครับ");
+      return;
+    }
+    fetch(scriptUrl, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ students: state.students, transactions: state.transactions })
+    }).then(() => {
+      if (notify) showToast("📤", "ส่งเข้า Google Sheet แล้ว", "อัปเดตแท็บ Students & Transactions");
+    }).catch(err => console.error(err));
+  }
+
+  function saveState(updatedStudent = null) {
+    localStorage.setItem("ytkd_billing_v4", JSON.stringify(state));
+    lastSyncedHash = JSON.stringify({ students: state.students, transactions: state.transactions });
+
+    const baseUrl = (state.firebaseUrl || "").replace(/\/$/, "");
+    if (baseUrl) {
+      setSyncStatus("syncing", "กำลังบันทึก...");
+      if (updatedStudent) {
+        const idx = state.students.findIndex(x => x.id === updatedStudent.id);
+        if (idx !== -1) {
+          fetch(`${baseUrl}/ytkd_gym/students/${idx}.json`, {
+            method: "PUT",
+            body: JSON.stringify(updatedStudent)
+          }).then(() => setSyncStatus("live", "ซิงก์สดออนไลน์")).catch(() => {});
+          fetch(`${baseUrl}/ytkd_gym/transactions.json`, {
+            method: "PUT",
+            body: JSON.stringify(state.transactions)
+          }).catch(() => {});
+        } else {
+          pushFullStateToFirebase().then(() => setSyncStatus("live", "ซิงก์สดออนไลน์")).catch(() => {});
+        }
+      } else {
+        pushFullStateToFirebase().then(() => setSyncStatus("live", "ซิงก์สดออนไลน์")).catch(() => {});
+      }
+    }
+
+    pushBackupToGoogleSheet(false);
+  }
+
+  function saveSyncSettings() {
     state.firebaseUrl = document.getElementById("firebaseUrlInput").value.trim();
-    saveState();
-    showToast("⚙️", "บันทึก URL เรียบร้อย", "");
+    state.appsScriptUrl = document.getElementById("appsScriptUrlInput").value.trim();
+    localStorage.setItem("ytkd_billing_v4", JSON.stringify(state));
+    if (state.firebaseUrl) startRealtimeSync();
+    else setSyncStatus("offline", "ออฟไลน์ (ในเครื่อง)");
+    showToast("⚙️", "บันทึกการตั้งค่าเรียบร้อย", "ระบบซิงก์ทำงานแล้ว");
   }
 
   function resetDemoData() {
     if (!confirm("รีเซ็ตข้อมูลเริ่มต้น 16 คน?")) return;
     localStorage.removeItem("ytkd_billing_v4");
-    init();
+    state.students = INITIAL_STUDENTS.map(s => ({ ...s, attendedDates: [], lastBilledMonth: getCurrentYearMonth() }));
+    state.transactions = [];
+    saveState();
+    renderAll();
   }
 
   function renderAll() {
@@ -921,7 +1078,7 @@
       showToast("↩️", `ยกเลิกเช็คชื่อ ${s.name}`, `นำวันที่ ${formatThaiDateShort(selectedDate)} ออกแล้ว`);
     }
 
-    saveState();
+    saveState(s);
     renderAll();
   }
 
@@ -929,7 +1086,7 @@
     const s = state.students.find(x => x.id === id);
     if (!s) return;
     s.planType = planType;
-    saveState();
+    saveState(s);
     renderAll();
     showToast("🎟️", `อัปเดตแพ็กเกจ ${s.name}`, COURSE_CONFIG[planType] ? COURSE_CONFIG[planType].label : "รายเดือนปกติ");
   }
@@ -964,7 +1121,7 @@
     if (!s.attendedDates.includes(d)) {
       s.attendedDates.push(d);
       s.attendedDates.sort();
-      saveState();
+      saveState(s);
       renderAll();
       openAttHistoryModal(s.id);
       showToast("📅", `เพิ่มวันมาเรียน ${s.name}`, formatThaiDateShort(d));
@@ -975,7 +1132,7 @@
     const s = state.students.find(x => x.id === attHistoryStudentId);
     if (!s) return;
     s.attendedDates = (s.attendedDates || []).filter(d => d !== dateStr);
-    saveState();
+    saveState(s);
     renderAll();
     openAttHistoryModal(s.id);
   }
@@ -984,7 +1141,7 @@
     const s = state.students.find(x => x.id === attHistoryStudentId);
     if (!s || !confirm(`ล้างประวัติวันที่มาเรียนทั้งหมดของ ${s.name}?`)) return;
     s.attendedDates = [];
-    saveState();
+    saveState(s);
     renderAll();
     openAttHistoryModal(s.id);
   }
@@ -1051,7 +1208,7 @@
     if (!confirm(`ยืนยันล้างยอดค้างของ ${s.name} จำนวน ${debt} ฿ เป็น 0 ฿ (ไม่เก็บเงิน) ใช่ไหม?`)) return;
 
     s.balance = 0;
-    saveState();
+    saveState(s);
     renderAll();
     openStudentModal(s.id);
     showToast("✂️", `ล้างยอดค้าง ${s.name} แล้ว`, `ยกยอดค้าง ${debt} ฿ เป็น 0 ฿`);
@@ -1069,7 +1226,7 @@
       s.balance = -newFee;
     }
 
-    saveState();
+    saveState(s);
     renderAll();
     openStudentModal(s.id);
     showToast("🔄", `อัปเดตสถานะ ${s.name}`, s.isAthlete ? `นักกีฬา (${s.normalFee}+${s.athleteFee}=${newFee} บ.)` : `ปกติ (${newFee} บ.)`);
@@ -1083,7 +1240,7 @@
     if (!confirm(`หักค่าเรียน ${s.name} จำนวน ${fee.toLocaleString()} บาท ตอนนี้?`)) return;
 
     s.balance -= fee;
-    saveState();
+    saveState(s);
     renderAll();
     openStudentModal(s.id);
     showToast("🧾", `หักยอด ${s.name} -${fee.toLocaleString()} ฿`, `Balance: ${s.balance.toLocaleString()} ฿`);
@@ -1099,7 +1256,7 @@
       id: Date.now(), date: new Date().toLocaleString('th-TH'), type: "INCOME",
       title: `ค่าเรียน - ${s.name}`, method, amount: amt
     });
-    saveState();
+    saveState(s);
     renderAll();
     openStudentModal(s.id);
     showToast("💰", `รับเงิน ${s.name} +${amt.toLocaleString()} ฿`, `Balance: ${s.balance > 0 ? '+' : ''}${s.balance.toLocaleString()} ฿`);
@@ -1116,7 +1273,7 @@
     s.planType = document.getElementById("edit-planType").value;
     s.normalFee = Number(document.getElementById("edit-normalFee").value);
     s.athleteFee = Number(document.getElementById("edit-athleteFee").value);
-    saveState();
+    saveState(s);
     renderAll();
     openStudentModal(s.id);
     showToast("✅", "บันทึกการแก้ไขเรียบร้อย", "");
@@ -1139,14 +1296,14 @@
         if (!confirm(`ยืนยันย้าย ${s.name} ไปที่ "กลุ่มที่ลาออก" ใช่ไหม?`)) return;
       }
       s.isRetired = true;
-      saveState();
+      saveState(s);
       closeStudentModal();
       renderAll();
       showToast("🚪", `ย้าย ${s.name} ไปกลุ่มที่ลาออกแล้ว`, s.balance < 0 ? `ค้างยอด ${s.balance.toLocaleString()} ฿ (ไฮไลต์แดง)` : "ไม่มียอดค้าง");
     } else {
       if (!confirm(`ย้าย ${s.name} กลับมาอยู่ในกลุ่มนักเรียนปกติใช่ไหม?`)) return;
       s.isRetired = false;
-      saveState();
+      saveState(s);
       closeStudentModal();
       renderAll();
       showToast("↩️", `ย้าย ${s.name} กลับกลุ่มปกติแล้ว`, "");
