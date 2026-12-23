@@ -69,6 +69,17 @@
       background: rgba(255, 255, 255, 0.38);
       transform: scale(0.94);
     }
+    @media (orientation: landscape) and (max-height: 540px) {
+      #pinAuthModal {
+        align-items: flex-start;
+        padding-top: 0.75rem;
+        padding-bottom: 1.5rem;
+      }
+      .iphone-key {
+        width: 54px;
+        height: 54px;
+      }
+    }
   </style>
 </head>
 <body class="text-slate-800">
@@ -450,21 +461,21 @@
   </main>
 
   <!-- MODAL: IPHONE STYLE 6-DIGIT PIN LOGIN & CHANGE PASSWORD -->
-  <div id="pinAuthModal" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[110] hidden flex flex-col items-center justify-center p-4 text-white">
-    <div class="w-full max-w-xs flex flex-col items-center">
-      <div class="w-full flex justify-between items-center mb-3">
+  <div id="pinAuthModal" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[110] hidden overflow-y-auto flex items-center justify-center p-4 text-white">
+    <div class="w-full max-w-xs flex flex-col items-center my-auto">
+      <div class="w-full flex justify-between items-center mb-2">
         <span id="pinModalBadge" class="text-[11px] bg-white/15 px-2.5 py-1 rounded-full font-medium">🔐 เข้าสู่ระบบเจ้าหน้าที่</span>
         <button id="pinCloseBtn" onclick="closePinModal()" class="text-slate-300 hover:text-white text-sm px-2 py-1 rounded-lg bg-white/10">✕ ปิด</button>
       </div>
 
       <h2 id="pinModalTitle" class="text-lg font-bold text-center">ลงชื่อเข้าใช้งาน</h2>
-      <p id="pinModalSubtitle" class="text-xs text-slate-300 text-center mt-0.5 mb-3">เลือกบัญชีและกดรหัส PIN 6 หลัก</p>
+      <p id="pinModalSubtitle" class="text-xs text-slate-300 text-center mt-0.5 mb-2.5">เลือกบัญชีและกดรหัส PIN 6 หลัก</p>
 
-      <div id="pinUserSelectWrap" class="w-full mb-4">
+      <div id="pinUserSelectWrap" class="w-full mb-3">
         <select id="pinUsernameSelect" onchange="onPinUserChange()" class="w-full bg-slate-800/90 border border-slate-600 text-white rounded-2xl px-3.5 py-2.5 text-sm font-bold text-center focus:outline-none focus:ring-2 focus:ring-emerald-400"></select>
       </div>
 
-      <div id="pinDotsWrap" class="flex gap-3.5 my-3">
+      <div id="pinDotsWrap" class="flex gap-3.5 my-2">
         <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-white/70 transition"></span>
         <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-white/70 transition"></span>
         <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-white/70 transition"></span>
@@ -473,9 +484,9 @@
         <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-white/70 transition"></span>
       </div>
 
-      <p id="pinErrorMsg" class="text-xs text-rose-400 h-4 mb-2 text-center font-medium"></p>
+      <p id="pinErrorMsg" class="text-xs text-rose-400 h-4 mb-1.5 text-center font-medium"></p>
 
-      <div class="grid grid-cols-3 gap-3.5 my-1">
+      <div class="grid grid-cols-3 gap-3 my-1">
         <button type="button" onclick="pressPinKey('1')" class="iphone-key"><span class="text-2xl font-semibold leading-none">1</span><span class="text-[9px] tracking-widest opacity-60 mt-0.5">&nbsp;</span></button>
         <button type="button" onclick="pressPinKey('2')" class="iphone-key"><span class="text-2xl font-semibold leading-none">2</span><span class="text-[9px] tracking-widest opacity-60 mt-0.5">ABC</span></button>
         <button type="button" onclick="pressPinKey('3')" class="iphone-key"><span class="text-2xl font-semibold leading-none">3</span><span class="text-[9px] tracking-widest opacity-60 mt-0.5">DEF</span></button>
@@ -490,7 +501,7 @@
         <button type="button" onclick="backspacePinKey()" class="text-sm text-slate-200 hover:text-white font-bold flex items-center justify-center">⌫ ลบ</button>
       </div>
 
-      <button id="pinSkipChangeBtn" onclick="skipFirstLoginChange()" class="hidden mt-5 text-xs bg-white/15 hover:bg-white/25 text-slate-200 px-4 py-2 rounded-full font-medium">
+      <button id="pinSkipChangeBtn" onclick="skipFirstLoginChange()" class="hidden mt-4 text-xs bg-white/15 hover:bg-white/25 text-slate-200 px-4 py-2 rounded-full font-medium">
         ข้ามไปก่อน (ใช้รหัสเดิม 200137) →
       </button>
     </div>
@@ -531,6 +542,23 @@
         <div class="flex gap-1.5 flex-wrap pt-1" id="quick-fill-buttons"></div>
         <button onclick="processStudentPayment()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl shadow mt-1">
           ✅ ยืนยันรับเงิน (+เข้า Balance)
+        </button>
+      </div>
+
+      <div id="modal-admin-paid-box" class="hidden bg-indigo-50/80 border border-indigo-200 rounded-xl p-3 space-y-2 text-xs">
+        <label class="block font-bold text-indigo-950">🛡️ แก้ไขช่อง "ชำระค่าเรียนล่าสุด" (เฉพาะ Admin)</label>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <select id="modal-paid-preset" onchange="onPaidPresetChange('modal')" class="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+            <option value="DATE">ใช้วันที่ชำระปัจจุบัน / เลือกวัน</option>
+            <option value="UNPAID">ยังไม่ชำระ</option>
+            <option value="OVERDUE">ค้างชำระ / รอโอน</option>
+            <option value="ADVANCE">จ่ายล่วงหน้า / คอร์ส</option>
+            <option value="EXEMPT">ยกเว้น / พักเรียน</option>
+          </select>
+          <input type="date" id="modal-paid-date" class="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+        </div>
+        <button type="button" onclick="saveAdminPaidStatus('modal')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 rounded-lg">
+          💾 บันทึกสถานะชำระล่าสุด
         </button>
       </div>
 
@@ -616,6 +644,23 @@
         </div>
       </div>
 
+      <div id="att-admin-paid-box" class="hidden bg-indigo-50/80 p-3 rounded-xl border border-indigo-200 space-y-2 text-xs">
+        <label class="block font-bold text-indigo-950">🛡️ แก้ไขช่อง "ชำระค่าเรียนล่าสุด" (เฉพาะ Admin)</label>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <select id="att-paid-preset" onchange="onPaidPresetChange('att')" class="border border-slate-300 rounded-lg px-2 py-1.5 bg-white">
+            <option value="DATE">ใช้วันที่ชำระปัจจุบัน / เลือกวัน</option>
+            <option value="UNPAID">ยังไม่ชำระ</option>
+            <option value="OVERDUE">ค้างชำระ / รอโอน</option>
+            <option value="ADVANCE">จ่ายล่วงหน้า / คอร์ส</option>
+            <option value="EXEMPT">ยกเว้น / พักเรียน</option>
+          </select>
+          <input type="date" id="att-paid-date" class="border border-slate-300 rounded-lg px-2 py-1.5 bg-white">
+        </div>
+        <button type="button" onclick="saveAdminPaidStatus('att')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-1.5 rounded-lg">
+          💾 บันทึกสถานะชำระล่าสุด
+        </button>
+      </div>
+
       <div id="att-hist-list" class="max-h-56 overflow-y-auto space-y-1.5"></div>
 
       <div class="flex justify-between pt-2 border-t">
@@ -689,23 +734,30 @@
     ADMIN:  ["students", "attendance", "att-summary", "quickpay", "expenses", "summary", "settings"]
   };
 
+  const PAID_STATUS_LABELS = {
+    UNPAID:  { text: "ยังไม่ชำระ", cls: "text-amber-700 bg-amber-50 border-amber-200" },
+    OVERDUE: { text: "ค้างชำระ / รอโอน", cls: "text-red-700 bg-red-50 border-red-200" },
+    ADVANCE: { text: "จ่ายล่วงหน้า / คอร์ส", cls: "text-emerald-700 bg-emerald-50 border-emerald-200" },
+    EXEMPT:  { text: "ยกเว้น / พักเรียน", cls: "text-slate-700 bg-slate-100 border-slate-300" }
+  };
+
   const INITIAL_STUDENTS = [
-    { id: 1, name: "ไอซ์", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" },
-    { id: 2, name: "ภูเขา", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" },
-    { id: 3, name: "พัชชี่", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" },
-    { id: 4, name: "ต้นหอม", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" },
-    { id: 5, name: "ภูผา", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" },
-    { id: 6, name: "พัท", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" },
-    { id: 7, name: "พีท", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" },
-    { id: 8, name: "นัท", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" },
-    { id: 9, name: "ภูหล่อ", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" },
-    { id: 10, name: "พูน", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" },
-    { id: 11, name: "เวกัส", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" },
-    { id: 12, name: "ทับทิม", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" },
-    { id: 13, name: "จอห์นนี่", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" },
-    { id: 14, name: "ออดี้", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" },
-    { id: 15, name: "ต้องตา", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" },
-    { id: 16, name: "ฮารุ", planType: "MONTHLY", normalFee: 1200, athleteFee: 0, isAthlete: true, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" }
+    { id: 1, name: "ไอซ์", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" },
+    { id: 2, name: "ภูเขา", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" },
+    { id: 3, name: "พัชชี่", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" },
+    { id: 4, name: "ต้นหอม", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" },
+    { id: 5, name: "ภูผา", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" },
+    { id: 6, name: "พัท", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" },
+    { id: 7, name: "พีท", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" },
+    { id: 8, name: "นัท", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" },
+    { id: 9, name: "ภูหล่อ", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" },
+    { id: 10, name: "พูน", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" },
+    { id: 11, name: "เวกัส", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" },
+    { id: 12, name: "ทับทิม", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" },
+    { id: 13, name: "จอห์นนี่", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" },
+    { id: 14, name: "ออดี้", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" },
+    { id: 15, name: "ต้องตา", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" },
+    { id: 16, name: "ฮารุ", planType: "MONTHLY", normalFee: 1200, athleteFee: 0, isAthlete: true, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" }
   ];
 
   const COURSE_CONFIG = {
@@ -718,6 +770,7 @@
   let state = {
     students: [],
     transactions: [],
+    deletedTxIds: [],
     users: JSON.parse(JSON.stringify(DEFAULT_USERS)),
     firebaseUrl: DEFAULT_FIREBASE_URL,
     appsScriptUrl: DEFAULT_APPS_SCRIPT_URL
@@ -810,13 +863,16 @@
         if (!Array.isArray(s.attendedDates)) s.attendedDates = [];
         s.isRetired = Boolean(s.isRetired);
         if (typeof s.lastPaidDate !== "string") s.lastPaidDate = "";
+        if (typeof s.paidStatusTag !== "string") s.paidStatusTag = "";
       });
+      if (!Array.isArray(state.deletedTxIds)) state.deletedTxIds = [];
       state.users = ensureUsersMerged(state.users);
       if (!state.firebaseUrl) state.firebaseUrl = DEFAULT_FIREBASE_URL;
       if (!state.appsScriptUrl) state.appsScriptUrl = DEFAULT_APPS_SCRIPT_URL;
     } else {
       state.students = INITIAL_STUDENTS.map(s => ({ ...s, attendedDates: [], lastBilledMonth: currentYM }));
       state.transactions = [];
+      state.deletedTxIds = [];
       state.users = JSON.parse(JSON.stringify(DEFAULT_USERS));
       state.firebaseUrl = DEFAULT_FIREBASE_URL;
       state.appsScriptUrl = DEFAULT_APPS_SCRIPT_URL;
@@ -876,6 +932,8 @@
     document.getElementById("btn-header-bill").classList.toggle("hidden", !canManageStudents);
     document.getElementById("btn-clear-all-balances").classList.toggle("hidden", !isAdmin());
     document.getElementById("admin-user-panel").classList.toggle("hidden", !isAdmin());
+    document.getElementById("modal-admin-paid-box").classList.toggle("hidden", !isAdmin());
+    document.getElementById("att-admin-paid-box").classList.toggle("hidden", !isAdmin());
     document.getElementById("tx-action-th").classList.toggle("hidden", !isAdmin());
     document.getElementById("tx-delete-hint").textContent = isAdmin()
       ? "Admin สามารถลบรายการรายรับ-รายจ่ายได้ (จะมีผลต่อยอดสรุป)"
@@ -978,10 +1036,58 @@
     if (!tx) return;
     if (!confirm(`ยืนยันลบรายการ "${tx.title}" (${tx.amount > 0 ? '+' : ''}${tx.amount.toLocaleString()} ฿) ใช่ไหม?`)) return;
 
+    if (!Array.isArray(state.deletedTxIds)) state.deletedTxIds = [];
+    if (!state.deletedTxIds.includes(String(txId))) state.deletedTxIds.push(String(txId));
     state.transactions = state.transactions.filter(t => String(t.id) !== String(txId));
     saveState();
     renderSummary();
     showToast("🗑️", "ลบรายการบัญชีแล้ว", tx.title);
+  }
+
+  function onPaidPresetChange(prefix) {
+    const preset = document.getElementById(`${prefix}-paid-preset`).value;
+    const dateInput = document.getElementById(`${prefix}-paid-date`);
+    dateInput.classList.toggle("hidden", preset !== "DATE");
+  }
+
+  function syncPaidEditorControls(prefix, student) {
+    const presetEl = document.getElementById(`${prefix}-paid-preset`);
+    const dateEl = document.getElementById(`${prefix}-paid-date`);
+    const todayISO = new Date().toISOString().slice(0, 10);
+
+    if (student.paidStatusTag && PAID_STATUS_LABELS[student.paidStatusTag]) {
+      presetEl.value = student.paidStatusTag;
+      dateEl.value = student.lastPaidDate || todayISO;
+    } else {
+      presetEl.value = "DATE";
+      dateEl.value = student.lastPaidDate || todayISO;
+    }
+    onPaidPresetChange(prefix);
+  }
+
+  function saveAdminPaidStatus(prefix) {
+    if (!isAdmin()) return;
+    const id = prefix === "modal" ? selectedStudentId : attHistoryStudentId;
+    const s = state.students.find(x => x.id === id);
+    if (!s) return;
+
+    const preset = document.getElementById(`${prefix}-paid-preset`).value;
+    const dateVal = document.getElementById(`${prefix}-paid-date`).value;
+
+    if (preset === "DATE") {
+      if (!dateVal) return alert("กรุณาเลือกวันที่ชำระล่าสุด");
+      s.paidStatusTag = "";
+      s.lastPaidDate = dateVal;
+    } else {
+      s.paidStatusTag = preset;
+      if (preset === "UNPAID") s.lastPaidDate = "";
+    }
+
+    saveState(s);
+    renderAll();
+    if (prefix === "modal") openStudentModal(s.id);
+    else openAttHistoryModal(s.id);
+    showToast("🛡️", `อัปเดตสถานะชำระ ${s.name}`, preset === "DATE" ? formatThaiDateShort(dateVal) : PAID_STATUS_LABELS[preset].text);
   }
 
   // --- IPHONE PIN AUTH MODAL LOGIC ---
@@ -1208,17 +1314,22 @@
       ...s,
       attendedDates: Array.isArray(s.attendedDates) ? s.attendedDates : [],
       isRetired: Boolean(s.isRetired),
-      lastPaidDate: typeof s.lastPaidDate === "string" ? s.lastPaidDate : ""
+      lastPaidDate: typeof s.lastPaidDate === "string" ? s.lastPaidDate : "",
+      paidStatusTag: typeof s.paidStatusTag === "string" ? s.paidStatusTag : ""
     }));
-    const cleanedTx = Array.isArray(data.transactions) ? data.transactions : (data.transactions ? Object.values(data.transactions) : []);
+    const remoteDeletedIds = Array.isArray(data.deletedTxIds) ? data.deletedTxIds.map(String) : [];
+    const mergedDeletedIds = Array.from(new Set([...(state.deletedTxIds || []).map(String), ...remoteDeletedIds]));
+    const rawTx = Array.isArray(data.transactions) ? data.transactions : (data.transactions ? Object.values(data.transactions) : []);
+    const cleanedTx = rawTx.filter(t => t && !mergedDeletedIds.includes(String(t.id)));
     const cleanedUsers = data.users ? ensureUsersMerged(Array.isArray(data.users) ? data.users : Object.values(data.users)) : state.users;
 
-    const newHash = JSON.stringify({ students: cleanedStudents, transactions: cleanedTx, users: cleanedUsers });
+    const newHash = JSON.stringify({ students: cleanedStudents, transactions: cleanedTx, deletedTxIds: mergedDeletedIds, users: cleanedUsers });
     if (newHash === lastSyncedHash) return;
 
     lastSyncedHash = newHash;
     state.students = cleanedStudents;
     state.transactions = cleanedTx;
+    state.deletedTxIds = mergedDeletedIds;
     state.users = cleanedUsers;
     if (currentUser) {
       const updatedMe = state.users.find(u => u.username === currentUser.username);
@@ -1293,10 +1404,11 @@
     const payload = {
       students: state.students,
       transactions: state.transactions,
+      deletedTxIds: state.deletedTxIds || [],
       users: state.users,
       updatedAt: Date.now()
     };
-    lastSyncedHash = JSON.stringify({ students: state.students, transactions: state.transactions, users: state.users });
+    lastSyncedHash = JSON.stringify({ students: state.students, transactions: state.transactions, deletedTxIds: state.deletedTxIds || [], users: state.users });
     await fetch(`${baseUrl}/ytkd_gym.json`, {
       method: "PUT",
       body: JSON.stringify(payload)
@@ -1321,7 +1433,7 @@
 
   function saveState(updatedStudent = null) {
     localStorage.setItem("ytkd_billing_v4", JSON.stringify(state));
-    lastSyncedHash = JSON.stringify({ students: state.students, transactions: state.transactions, users: state.users });
+    lastSyncedHash = JSON.stringify({ students: state.students, transactions: state.transactions, deletedTxIds: state.deletedTxIds || [], users: state.users });
 
     const baseUrl = (state.firebaseUrl || DEFAULT_FIREBASE_URL).replace(/\/$/, "");
     if (baseUrl) {
@@ -1362,6 +1474,7 @@
     localStorage.removeItem("ytkd_billing_v4");
     state.students = INITIAL_STUDENTS.map(s => ({ ...s, attendedDates: [], lastBilledMonth: getCurrentYearMonth() }));
     state.transactions = [];
+    state.deletedTxIds = [];
     saveState();
     renderAll();
   }
@@ -1537,6 +1650,10 @@
   }
 
   function formatLatestPaymentColumn(s) {
+    if (s.paidStatusTag && PAID_STATUS_LABELS[s.paidStatusTag]) {
+      const cfg = PAID_STATUS_LABELS[s.paidStatusTag];
+      return `<span class="text-xs font-bold border px-2 py-1 rounded-lg inline-block ${cfg.cls}">${cfg.text}</span>`;
+    }
     const paidLabel = s.lastPaidDate ? formatThaiDateShort(s.lastPaidDate) : "";
     if (s.balance < 0) {
       const datePart = paidLabel ? `${paidLabel} ` : "ยังไม่ชำระ ";
@@ -1635,7 +1752,9 @@
 
     const isParent = getCurrentRole() === "PARENT";
     document.getElementById("att-modal-edit-box").classList.toggle("hidden", isParent);
+    document.getElementById("att-admin-paid-box").classList.toggle("hidden", !isAdmin());
     document.getElementById("att-clear-all-btn").classList.toggle("hidden", isParent);
+    if (isAdmin()) syncPaidEditorControls("att", s);
 
     document.getElementById("att-hist-title").textContent = `${s.name} — มาเรียน ${(s.attendedDates || []).length} ครั้ง`;
     document.getElementById("att-modal-plan").value = s.planType;
@@ -1698,7 +1817,10 @@
     if (!s) return;
 
     const fee = getStudentMonthlyFee(s);
-    const paidInfo = s.lastPaidDate ? ` | ชำระล่าสุด: ${formatThaiDateShort(s.lastPaidDate)}` : "";
+    const paidLabel = s.paidStatusTag && PAID_STATUS_LABELS[s.paidStatusTag]
+      ? PAID_STATUS_LABELS[s.paidStatusTag].text
+      : (s.lastPaidDate ? formatThaiDateShort(s.lastPaidDate) : "");
+    const paidInfo = paidLabel ? ` | ชำระล่าสุด: ${paidLabel}` : "";
     document.getElementById("modal-name").textContent = `#${String(s.id).padStart(2, '0')} ${s.name}`;
     document.getElementById("modal-sub").textContent = s.isRetired
       ? `สถานะ: กลุ่มที่ลาออก${paidInfo}`
@@ -1712,6 +1834,8 @@
     else boxEl.className = "p-3 rounded-xl border border-blue-200 bg-blue-50 text-blue-800 text-center";
 
     document.getElementById("modal-waive-box").classList.toggle("hidden", !(s.balance < 0));
+    document.getElementById("modal-admin-paid-box").classList.toggle("hidden", !isAdmin());
+    if (isAdmin()) syncPaidEditorControls("modal", s);
     document.getElementById("modal-active-controls").classList.toggle("hidden", s.isRetired);
     document.getElementById("modal-edit-details").classList.toggle("hidden", s.isRetired);
     document.getElementById("modal-delete-permanent-wrap").classList.toggle("hidden", !s.isRetired);
@@ -1802,6 +1926,7 @@
     const todayISO = new Date().toISOString().slice(0, 10);
     s.balance += amt;
     s.lastPaidDate = todayISO;
+    s.paidStatusTag = "";
 
     state.transactions.unshift({
       id: Date.now(), date: new Date().toLocaleString('th-TH'), type: "INCOME",
@@ -1907,7 +2032,7 @@
 
     state.students.push({
       id: newId, name, planType, normalFee, athleteFee, isAthlete, isRetired: false,
-      balance: -initialFee, lastPaidDate: "", attendedDates: [], lastBilledMonth: getCurrentYearMonth()
+      balance: -initialFee, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: getCurrentYearMonth()
     });
     document.getElementById("new-name").value = "";
     saveState();
@@ -1957,7 +2082,8 @@
   }
 
   function getAccountingTransactions() {
-    return state.transactions.filter(t => t.type === "INCOME" || t.type === "EXPENSE");
+    const deletedSet = new Set((state.deletedTxIds || []).map(String));
+    return state.transactions.filter(t => t && !deletedSet.has(String(t.id)) && (t.type === "INCOME" || t.type === "EXPENSE"));
   }
 
   function renderSummary() {
