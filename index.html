@@ -43,13 +43,38 @@
       0% { transform: translate(-50%, -20px) scale(0.95); opacity: 0; }
       100% { transform: translate(-50%, 0) scale(1); opacity: 1; }
     }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
     .toast-anim { animation: popIn 0.25s ease-out forwards; }
+    .shake-anim { animation: shake 0.35s ease-in-out; }
+    .iphone-key {
+      width: 68px;
+      height: 68px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.08s ease, background-color 0.12s ease;
+      user-select: none;
+    }
+    .iphone-key:active {
+      background: rgba(255, 255, 255, 0.38);
+      transform: scale(0.94);
+    }
   </style>
 </head>
 <body class="text-slate-800">
 
   <!-- Toast Notification -->
-  <div id="toastBox" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] hidden max-w-sm w-[92%]">
+  <div id="toastBox" class="fixed top-4 left-1/2 -translate-x-1/2 z-[120] hidden max-w-sm w-[92%]">
     <div class="bg-slate-900 text-white px-4 py-3.5 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-3 toast-anim">
       <span id="toastIcon" class="text-2xl shrink-0">✅</span>
       <div class="flex-1 min-w-0">
@@ -63,21 +88,26 @@
   <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md" style="padding-top: env(safe-area-inset-top);">
     <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2">
       <div class="min-w-0">
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
           <h1 class="text-base sm:text-lg font-bold tracking-wide truncate">
             🥋 YAOWALUCK TAEKWONDO
           </h1>
           <span id="syncBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 font-medium shrink-0">
-            ⚪ ออฟไลน์ (ในเครื่อง)
+            ⚪ กำลังเชื่อมต่อ...
           </span>
         </div>
         <p class="text-[11px] sm:text-xs text-slate-300 truncate" id="currentDateDisplay">กำลังโหลดวันที่...</p>
       </div>
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <button onclick="openAddStudentModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium px-2.5 sm:px-3 py-2 rounded-lg shadow whitespace-nowrap">
+
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap shrink-0">
+        <!-- Auth Status & Buttons -->
+        <div id="authHeaderBox" class="flex items-center gap-1.5"></div>
+
+        <!-- Admin/Executive Quick Actions -->
+        <button id="btn-header-add" onclick="openAddStudentModal()" class="hidden bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium px-2.5 sm:px-3 py-2 rounded-lg shadow whitespace-nowrap">
           + เพิ่มนักเรียน
         </button>
-        <button onclick="simulateNextMonthBilling()" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-medium px-2.5 sm:px-3 py-2 rounded-lg shadow whitespace-nowrap">
+        <button id="btn-header-bill" onclick="simulateNextMonthBilling()" class="hidden bg-amber-600 hover:bg-amber-500 text-white text-xs font-medium px-2.5 sm:px-3 py-2 rounded-lg shadow whitespace-nowrap">
           ⚡ ตัดยอดวันที่ 1
         </button>
       </div>
@@ -85,26 +115,26 @@
 
     <!-- Navigation Tabs -->
     <nav class="bg-slate-800 px-3 sm:px-4 py-2 flex gap-1.5 sm:gap-2 overflow-x-auto nav-scroll text-xs sm:text-sm">
-      <button onclick="switchTab('students')" id="tab-students" class="tab-active px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0">
-        👥 บัญชีนักเรียน (<span id="count-students">16</span>)
+      <button onclick="switchTab('students')" id="tab-students" class="text-slate-300 hover:bg-slate-700 px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0 flex items-center gap-1">
+        <span id="lock-students">🔒</span> 👥 บัญชีนักเรียน (<span id="count-students">16</span>)
       </button>
-      <button onclick="switchTab('attendance')" id="tab-attendance" class="text-slate-300 hover:bg-slate-700 px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0">
-        📋 เช็ครายชื่อคนมาเรียน
+      <button onclick="switchTab('attendance')" id="tab-attendance" class="text-slate-300 hover:bg-slate-700 px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0 flex items-center gap-1">
+        <span id="lock-attendance">🔒</span> 📋 เช็ครายชื่อคนมาเรียน
       </button>
-      <button onclick="switchTab('att-summary')" id="tab-att-summary" class="text-slate-300 hover:bg-slate-700 px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0">
-        🗓️ ตารางสรุปมาเรียน
+      <button onclick="switchTab('att-summary')" id="tab-att-summary" class="tab-active px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0 flex items-center gap-1">
+        <span id="lock-att-summary" class="hidden">🔒</span> 🗓️ ตารางสรุปมาเรียน
       </button>
-      <button onclick="switchTab('quickpay')" id="tab-quickpay" class="text-slate-300 hover:bg-slate-700 px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0">
-        🥊 Private & รายรับ
+      <button onclick="switchTab('quickpay')" id="tab-quickpay" class="text-slate-300 hover:bg-slate-700 px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0 flex items-center gap-1">
+        <span id="lock-quickpay">🔒</span> 🥊 Private & รายรับ
       </button>
-      <button onclick="switchTab('expenses')" id="tab-expenses" class="text-slate-300 hover:bg-slate-700 px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0">
-        💸 รายจ่ายยิม
+      <button onclick="switchTab('expenses')" id="tab-expenses" class="text-slate-300 hover:bg-slate-700 px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0 flex items-center gap-1">
+        <span id="lock-expenses">🔒</span> 💸 รายจ่ายยิม
       </button>
-      <button onclick="switchTab('summary')" id="tab-summary" class="text-slate-300 hover:bg-slate-700 px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0">
-        📊 สรุปบัญชี
+      <button onclick="switchTab('summary')" id="tab-summary" class="text-slate-300 hover:bg-slate-700 px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0 flex items-center gap-1">
+        <span id="lock-summary">🔒</span> 📊 สรุปบัญชี
       </button>
-      <button onclick="switchTab('settings')" id="tab-settings" class="text-slate-300 hover:bg-slate-700 px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0">
-        ⚙️ ตั้งค่า
+      <button onclick="switchTab('settings')" id="tab-settings" class="text-slate-300 hover:bg-slate-700 px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0 flex items-center gap-1">
+        <span id="lock-settings">🔒</span> ⚙️ ตั้งค่า
       </button>
     </nav>
   </header>
@@ -112,7 +142,7 @@
   <main class="max-w-6xl mx-auto px-3 sm:px-4 pt-4">
 
     <!-- TAB 1: STUDENTS -->
-    <section id="view-students">
+    <section id="view-students" class="hidden">
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 mb-4 text-xs">
         <div class="bg-emerald-50 border border-emerald-200 p-2.5 rounded-xl flex justify-between items-center gap-1">
           <span class="font-medium text-emerald-800 truncate">🟢 จ่ายล่วงหน้า</span>
@@ -203,12 +233,12 @@
       </div>
     </section>
 
-    <!-- TAB 3: ATTENDANCE SUMMARY TABLE -->
-    <section id="view-att-summary" class="hidden space-y-4">
+    <!-- TAB 3: ATTENDANCE SUMMARY TABLE (PUBLIC / PARENTS + STAFF) -->
+    <section id="view-att-summary" class="space-y-4">
       <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-2">
         <div>
           <h2 class="text-base font-bold">🗓️ ตารางสรุปการมาเรียนรายบุคคล</h2>
-          <p class="text-xs text-slate-500">กดที่แถวเพื่อดูรายละเอียด ลบวันที่กดผิด หรือเพิ่มวันย้อนหลัง</p>
+          <p id="att-summary-subtitle" class="text-xs text-slate-500">ตรวจสอบจำนวนครั้ง วันที่มาเรียน และวันที่ชำระค่าเรียนล่าสุด</p>
         </div>
         <div class="flex flex-wrap gap-1.5 text-[11px]">
           <span class="bg-emerald-100 text-emerald-900 px-2 py-1 rounded-lg font-bold">🟢 ครบโควตา</span>
@@ -218,11 +248,12 @@
       </div>
 
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto nav-scroll">
-        <table class="w-full text-left text-xs sm:text-sm min-w-[600px]">
+        <table class="w-full text-left text-xs sm:text-sm min-w-[760px]">
           <thead class="bg-slate-100 text-slate-700 border-b">
             <tr>
               <th class="p-2.5 sm:p-3">นักเรียน</th>
               <th class="p-2.5 sm:p-3">แพ็กเกจ / เรท</th>
+              <th class="p-2.5 sm:p-3">ชำระค่าเรียนล่าสุด</th>
               <th class="p-2.5 sm:p-3 text-center">ครั้ง</th>
               <th class="p-2.5 sm:p-3">วันที่มาเรียน</th>
               <th class="p-2.5 sm:p-3 text-center">สถานะ</th>
@@ -349,11 +380,58 @@
       </div>
     </section>
 
-    <!-- TAB 7: SETTINGS -->
-    <section id="view-settings" class="hidden">
-      <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 max-w-xl mx-auto space-y-4 text-sm">
+    <!-- TAB 7: SETTINGS & ADMIN USER MANAGEMENT -->
+    <section id="view-settings" class="hidden space-y-4 max-w-2xl mx-auto">
+
+      <!-- ADMIN ONLY: USER & ROLE MANAGEMENT -->
+      <div id="admin-user-panel" class="hidden bg-white p-4 sm:p-5 rounded-2xl shadow-sm border-2 border-indigo-200 space-y-4 text-sm">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-indigo-950">🛡️ จัดการผู้ใช้งาน & สิทธิ์การเข้าถึง (เฉพาะ Admin)</h2>
+            <p class="text-xs text-slate-500">สร้าง User ใหม่ เลือกสิทธิ์ หรือรีเซ็ตรหัสผ่านเป็นค่าเริ่มต้น (200137)</p>
+          </div>
+        </div>
+
+        <div class="bg-indigo-50/70 p-3.5 rounded-xl border border-indigo-200 space-y-3">
+          <p class="text-xs font-bold text-indigo-900">+ สร้างผู้ใช้งานใหม่ (รหัสเริ่มต้น 200137 บังคับ/เลือกเปลี่ยนตอนล็อกอินครั้งแรก)</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-medium mb-1">Username (ภาษาอังกฤษพิมพ์เล็ก)</label>
+              <input type="text" id="new-user-username" placeholder="เช่น kru_a หรือ manager2" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white">
+            </div>
+            <div>
+              <label class="block text-xs font-medium mb-1">ระดับสิทธิ์การใช้งาน</label>
+              <select id="new-user-role" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white">
+                <option value="COACH">ครูสอน (เช็คชื่อ + ตารางสรุปมาเรียน)</option>
+                <option value="EXEC">ผู้บริหารยิม (เข้าได้ทุกหมวด)</option>
+                <option value="ADMIN">Admin (เข้าได้ทุกหมวด + สร้าง User)</option>
+              </select>
+            </div>
+          </div>
+          <button onclick="adminCreateUser()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow">
+            ✅ สร้างบัญชีผู้ใช้ใหม่
+          </button>
+        </div>
+
+        <div class="overflow-x-auto nav-scroll">
+          <table class="w-full text-left text-xs min-w-[460px]">
+            <thead class="bg-slate-100 text-slate-700 border-b">
+              <tr>
+                <th class="p-2.5">Username</th>
+                <th class="p-2.5">สิทธิ์</th>
+                <th class="p-2.5">สถานะรหัสผ่าน</th>
+                <th class="p-2.5 text-right">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="adminUsersTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SYNC SETTINGS -->
+      <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4 text-sm">
         <h2 class="text-base font-bold">⚙️ ตั้งค่าการซิงก์ข้ามเครื่อง & Google Sheets</h2>
-        <p class="text-xs text-slate-500">ใส่ URL ของ Firebase เพื่อให้ 2 เครื่องอัปเดตตรงกันทันที และใส่ Apps Script URL เพื่อเก็บสำรองลง Google Sheet อัตโนมัติ</p>
+        <p class="text-xs text-slate-500">เชื่อมต่อฐานข้อมูล Firebase และ Google Sheet อัตโนมัติเรียบร้อยแล้ว</p>
         <div>
           <label class="block font-medium mb-1">1. Firebase Realtime Database URL (ซิงก์สดข้ามเครื่อง)</label>
           <input type="text" id="firebaseUrlInput" placeholder="https://....firebasedatabase.app" class="w-full border border-slate-300 rounded-xl px-3 py-2">
@@ -371,6 +449,59 @@
     </section>
 
   </main>
+
+  <!-- MODAL: IPHONE STYLE 6-DIGIT PIN LOGIN & CHANGE PASSWORD -->
+  <div id="pinAuthModal" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[110] hidden flex flex-col items-center justify-center p-4 text-white">
+    <div class="w-full max-w-xs flex flex-col items-center">
+      <div class="w-full flex justify-between items-center mb-3">
+        <span id="pinModalBadge" class="text-[11px] bg-white/15 px-2.5 py-1 rounded-full font-medium">🔐 เข้าสู่ระบบเจ้าหน้าที่</span>
+        <button id="pinCloseBtn" onclick="closePinModal()" class="text-slate-300 hover:text-white text-sm px-2 py-1 rounded-lg bg-white/10">
+          ✕ ปิด
+        </button>
+      </div>
+
+      <h2 id="pinModalTitle" class="text-lg font-bold text-center">ลงชื่อเข้าใช้งาน</h2>
+      <p id="pinModalSubtitle" class="text-xs text-slate-300 text-center mt-0.5 mb-3">เลือกบัญชีและกดรหัส PIN 6 หลัก</p>
+
+      <!-- Username Selector (Shown in LOGIN mode) -->
+      <div id="pinUserSelectWrap" class="w-full mb-4">
+        <select id="pinUsernameSelect" onchange="onPinUserChange()" class="w-full bg-slate-800/90 border border-slate-600 text-white rounded-2xl px-3.5 py-2.5 text-sm font-bold text-center focus:outline-none focus:ring-2 focus:ring-emerald-400"></select>
+      </div>
+
+      <!-- 6 PIN Dots -->
+      <div id="pinDotsWrap" class="flex gap-3.5 my-3">
+        <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-white/70 transition"></span>
+        <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-white/70 transition"></span>
+        <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-white/70 transition"></span>
+        <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-white/70 transition"></span>
+        <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-white/70 transition"></span>
+        <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-white/70 transition"></span>
+      </div>
+
+      <p id="pinErrorMsg" class="text-xs text-rose-400 h-4 mb-2 text-center font-medium"></p>
+
+      <!-- iPhone Numeric Keypad -->
+      <div class="grid grid-cols-3 gap-3.5 my-1">
+        <button type="button" onclick="pressPinKey('1')" class="iphone-key"><span class="text-2xl font-semibold leading-none">1</span><span class="text-[9px] tracking-widest opacity-60 mt-0.5">&nbsp;</span></button>
+        <button type="button" onclick="pressPinKey('2')" class="iphone-key"><span class="text-2xl font-semibold leading-none">2</span><span class="text-[9px] tracking-widest opacity-60 mt-0.5">ABC</span></button>
+        <button type="button" onclick="pressPinKey('3')" class="iphone-key"><span class="text-2xl font-semibold leading-none">3</span><span class="text-[9px] tracking-widest opacity-60 mt-0.5">DEF</span></button>
+        <button type="button" onclick="pressPinKey('4')" class="iphone-key"><span class="text-2xl font-semibold leading-none">4</span><span class="text-[9px] tracking-widest opacity-60 mt-0.5">GHI</span></button>
+        <button type="button" onclick="pressPinKey('5')" class="iphone-key"><span class="text-2xl font-semibold leading-none">5</span><span class="text-[9px] tracking-widest opacity-60 mt-0.5">JKL</span></button>
+        <button type="button" onclick="pressPinKey('6')" class="iphone-key"><span class="text-2xl font-semibold leading-none">6</span><span class="text-[9px] tracking-widest opacity-60 mt-0.5">MNO</span></button>
+        <button type="button" onclick="pressPinKey('7')" class="iphone-key"><span class="text-2xl font-semibold leading-none">7</span><span class="text-[9px] tracking-widest opacity-60 mt-0.5">PQRS</span></button>
+        <button type="button" onclick="pressPinKey('8')" class="iphone-key"><span class="text-2xl font-semibold leading-none">8</span><span class="text-[9px] tracking-widest opacity-60 mt-0.5">TUV</span></button>
+        <button type="button" onclick="pressPinKey('9')" class="iphone-key"><span class="text-2xl font-semibold leading-none">9</span><span class="text-[9px] tracking-widest opacity-60 mt-0.5">WXYZ</span></button>
+        <button type="button" onclick="clearPinInput()" class="text-xs text-slate-300 hover:text-white font-medium flex items-center justify-center">ล้าง</button>
+        <button type="button" onclick="pressPinKey('0')" class="iphone-key"><span class="text-2xl font-semibold leading-none">0</span></button>
+        <button type="button" onclick="backspacePinKey()" class="text-sm text-slate-200 hover:text-white font-bold flex items-center justify-center">⌫ ลบ</button>
+      </div>
+
+      <!-- Optional Skip Button on First Login Password Change -->
+      <button id="pinSkipChangeBtn" onclick="skipFirstLoginChange()" class="hidden mt-5 text-xs bg-white/15 hover:bg-white/25 text-slate-200 px-4 py-2 rounded-full font-medium">
+        ข้ามไปก่อน (ใช้รหัสเดิม 200137) →
+      </button>
+    </div>
+  </div>
 
   <!-- MODAL: PAYMENT / MANAGE STUDENT -->
   <div id="studentModal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
@@ -476,7 +607,7 @@
         <button onclick="closeAttHistoryModal()" class="text-slate-400 text-2xl font-bold leading-none px-1">&times;</button>
       </div>
 
-      <div class="bg-slate-50 p-3 rounded-xl border space-y-2 text-xs">
+      <div id="att-modal-edit-box" class="bg-slate-50 p-3 rounded-xl border space-y-2 text-xs">
         <label class="block font-bold text-slate-700">แพ็กเกจ / เรทคอร์ส</label>
         <select id="att-modal-plan" onchange="changeStudentPlan(attHistoryStudentId, this.value)" class="w-full border rounded-lg px-2 py-1.5 bg-white">
           <option value="MONTHLY">รายเดือนปกติ</option>
@@ -495,8 +626,8 @@
       <div id="att-hist-list" class="max-h-56 overflow-y-auto space-y-1.5"></div>
 
       <div class="flex justify-between pt-2 border-t">
-        <button onclick="clearAllStudentDates()" class="text-xs bg-red-100 text-red-700 px-3 py-1.5 rounded-lg font-medium">ล้างประวัติรอบนี้ทั้งหมด</button>
-        <button onclick="closeAttHistoryModal()" class="text-xs bg-slate-800 text-white px-4 py-1.5 rounded-lg font-medium">ปิด</button>
+        <button id="att-clear-all-btn" onclick="clearAllStudentDates()" class="text-xs bg-red-100 text-red-700 px-3 py-1.5 rounded-lg font-medium">ล้างประวัติรอบนี้ทั้งหมด</button>
+        <button onclick="closeAttHistoryModal()" class="text-xs bg-slate-800 text-white px-4 py-1.5 rounded-lg font-medium ml-auto">ปิด</button>
       </div>
     </div>
   </div>
@@ -541,27 +672,47 @@
   </div>
 
 <script>
-  // ใส่ลิงก์ถาวรตรงนี้ได้ (ถ้าใส่ไว้ เปิดเครื่องไหนก็ซิงก์ทันทีโดยไม่ต้องกรอกในหน้าตั้งค่า)
-  const DEFAULT_FIREBASE_URL = "";
-  const DEFAULT_APPS_SCRIPT_URL = "";
+  const DEFAULT_FIREBASE_URL = "https://ytkd-gym-default-rtdb.asia-southeast1.firebasedatabase.app";
+  const DEFAULT_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwM47GRztoDjGZ7qmYarUFTNrv4aFLQSgqnVt3eahOiEFZCLWrGKrzT1tZ_xMW6LVy5/exec";
+
+  const DEFAULT_USERS = [
+    { username: "banktkd", pin: "200137", role: "ADMIN", mustChangePin: true },
+    { username: "tourtkd", pin: "200137", role: "EXEC",  mustChangePin: true },
+    { username: "nontkd",  pin: "200137", role: "EXEC",  mustChangePin: true },
+    { username: "tortkd",  pin: "200137", role: "COACH", mustChangePin: true },
+    { username: "nungtkd", pin: "200137", role: "COACH", mustChangePin: true }
+  ];
+
+  const ROLE_LABELS = {
+    ADMIN: "Admin (ผู้ดูแลระบบ)",
+    EXEC:  "ผู้บริหารยิม",
+    COACH: "ครูสอน"
+  };
+
+  const ROLE_ALLOWED_TABS = {
+    PARENT: ["att-summary"],
+    COACH:  ["attendance", "att-summary"],
+    EXEC:   ["students", "attendance", "att-summary", "quickpay", "expenses", "summary", "settings"],
+    ADMIN:  ["students", "attendance", "att-summary", "quickpay", "expenses", "summary", "settings"]
+  };
 
   const INITIAL_STUDENTS = [
-    { id: 1, name: "ไอซ์", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
-    { id: 2, name: "ภูเขา", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
-    { id: 3, name: "พัชชี่", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
-    { id: 4, name: "ต้นหอม", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
-    { id: 5, name: "ภูผา", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
-    { id: 6, name: "พัท", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
-    { id: 7, name: "พีท", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
-    { id: 8, name: "นัท", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
-    { id: 9, name: "ภูหล่อ", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
-    { id: 10, name: "พูน", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
-    { id: 11, name: "เวกัส", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
-    { id: 12, name: "ทับทิม", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
-    { id: 13, name: "จอห์นนี่", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
-    { id: 14, name: "ออดี้", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
-    { id: 15, name: "ต้องตา", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" },
-    { id: 16, name: "ฮารุ", planType: "MONTHLY", normalFee: 1200, athleteFee: 0, isAthlete: true, isRetired: false, balance: 0, attendedDates: [], lastBilledMonth: "" }
+    { id: 1, name: "ไอซ์", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" },
+    { id: 2, name: "ภูเขา", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" },
+    { id: 3, name: "พัชชี่", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" },
+    { id: 4, name: "ต้นหอม", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" },
+    { id: 5, name: "ภูผา", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" },
+    { id: 6, name: "พัท", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" },
+    { id: 7, name: "พีท", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" },
+    { id: 8, name: "นัท", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" },
+    { id: 9, name: "ภูหล่อ", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" },
+    { id: 10, name: "พูน", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" },
+    { id: 11, name: "เวกัส", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" },
+    { id: 12, name: "ทับทิม", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" },
+    { id: 13, name: "จอห์นนี่", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" },
+    { id: 14, name: "ออดี้", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" },
+    { id: 15, name: "ต้องตา", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" },
+    { id: 16, name: "ฮารุ", planType: "MONTHLY", normalFee: 1200, athleteFee: 0, isAthlete: true, isRetired: false, balance: 0, lastPaidDate: "", attendedDates: [], lastBilledMonth: "" }
   ];
 
   const COURSE_CONFIG = {
@@ -571,7 +722,16 @@
     COURSE_20: { label: "20 ครั้ง/เดือน (2,000 บ.)", short: "20 ครั้ง (2,000 บ.)", fee: 2000, sessions: 20 }
   };
 
-  let state = { students: [], transactions: [], firebaseUrl: DEFAULT_FIREBASE_URL, appsScriptUrl: DEFAULT_APPS_SCRIPT_URL };
+  let state = {
+    students: [],
+    transactions: [],
+    users: JSON.parse(JSON.stringify(DEFAULT_USERS)),
+    firebaseUrl: DEFAULT_FIREBASE_URL,
+    appsScriptUrl: DEFAULT_APPS_SCRIPT_URL
+  };
+
+  let currentUser = null; // null = ผู้ปกครอง (PARENT)
+  let currentTab = "att-summary";
   let currentFilter = "ALL";
   let selectedStudentId = null;
   let attHistoryStudentId = null;
@@ -579,6 +739,21 @@
   let liveStream = null;
   let pollTimer = null;
   let lastSyncedHash = "";
+
+  // PIN Pad State
+  let pinMode = "LOGIN"; // LOGIN | FIRST_CHANGE_STEP1 | FIRST_CHANGE_STEP2 | VOLUNTARY_CHANGE_STEP1 | VOLUNTARY_CHANGE_STEP2
+  let pinBuffer = "";
+  let pinTempNew = "";
+  let pinPendingTab = null;
+
+  function getCurrentRole() {
+    return currentUser ? currentUser.role : "PARENT";
+  }
+
+  function canAccessTab(tabName) {
+    const role = getCurrentRole();
+    return (ROLE_ALLOWED_TABS[role] || ["att-summary"]).includes(tabName);
+  }
 
   function showToast(icon, title, desc) {
     const box = document.getElementById("toastBox");
@@ -618,6 +793,16 @@
     return base + addOn;
   }
 
+  function ensureUsersMerged(loadedUsers) {
+    const list = Array.isArray(loadedUsers) ? loadedUsers : [];
+    const map = new Map();
+    DEFAULT_USERS.forEach(u => map.set(u.username, { ...u }));
+    list.forEach(u => {
+      if (u && u.username) map.set(u.username, { ...u });
+    });
+    return Array.from(map.values());
+  }
+
   function init() {
     const saved = localStorage.getItem("ytkd_billing_v4");
     const currentYM = getCurrentYearMonth();
@@ -628,20 +813,32 @@
       state.students.forEach(s => {
         if (!Array.isArray(s.attendedDates)) s.attendedDates = [];
         s.isRetired = Boolean(s.isRetired);
+        if (typeof s.lastPaidDate !== "string") s.lastPaidDate = "";
       });
-      if (!state.firebaseUrl && DEFAULT_FIREBASE_URL) state.firebaseUrl = DEFAULT_FIREBASE_URL;
-      if (!state.appsScriptUrl && DEFAULT_APPS_SCRIPT_URL) state.appsScriptUrl = DEFAULT_APPS_SCRIPT_URL;
+      state.users = ensureUsersMerged(state.users);
+      if (!state.firebaseUrl) state.firebaseUrl = DEFAULT_FIREBASE_URL;
+      if (!state.appsScriptUrl) state.appsScriptUrl = DEFAULT_APPS_SCRIPT_URL;
     } else {
       state.students = INITIAL_STUDENTS.map(s => ({ ...s, attendedDates: [], lastBilledMonth: currentYM }));
       state.transactions = [];
+      state.users = JSON.parse(JSON.stringify(DEFAULT_USERS));
+      state.firebaseUrl = DEFAULT_FIREBASE_URL;
+      state.appsScriptUrl = DEFAULT_APPS_SCRIPT_URL;
       localStorage.setItem("ytkd_billing_v4", JSON.stringify(state));
+    }
+
+    const savedSessionUsername = sessionStorage.getItem("ytkd_logged_user");
+    if (savedSessionUsername) {
+      const found = state.users.find(u => u.username === savedSessionUsername);
+      if (found) currentUser = found;
     }
 
     document.getElementById("attendanceDateInput").value = todayISO;
     document.getElementById("att-add-date").value = todayISO;
-    document.getElementById("firebaseUrlInput").value = state.firebaseUrl || "";
-    document.getElementById("appsScriptUrlInput").value = state.appsScriptUrl || "";
+    document.getElementById("firebaseUrlInput").value = state.firebaseUrl || DEFAULT_FIREBASE_URL;
+    document.getElementById("appsScriptUrlInput").value = state.appsScriptUrl || DEFAULT_APPS_SCRIPT_URL;
     updateDateHeader();
+    applyRoleUI();
 
     if (state.firebaseUrl) {
       startRealtimeSync();
@@ -650,6 +847,282 @@
       renderAll();
     }
   }
+
+  function applyRoleUI() {
+    const role = getCurrentRole();
+    const headerBox = document.getElementById("authHeaderBox");
+
+    if (!currentUser) {
+      headerBox.innerHTML = `
+        <span class="text-[11px] bg-slate-800 text-slate-300 border border-slate-600 px-2.5 py-1.5 rounded-lg">
+          👨‍👩‍👧 ผู้ปกครอง (ดูตารางมาเรียน)
+        </span>
+        <button onclick="openPinLoginModal()" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow whitespace-nowrap">
+          🔑 เข้าสู่ระบบ
+        </button>
+      `;
+    } else {
+      headerBox.innerHTML = `
+        <span class="text-[11px] bg-indigo-950 text-indigo-200 border border-indigo-700 px-2.5 py-1.5 rounded-lg font-bold">
+          👤 ${currentUser.username} (${role})
+        </span>
+        <button onclick="openVoluntaryChangePin()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-medium px-2.5 py-1.5 rounded-lg whitespace-nowrap">
+          🔢 เปลี่ยน PIN
+        </button>
+        <button onclick="logoutUser()" class="bg-rose-700 hover:bg-rose-600 text-white text-xs font-medium px-2.5 py-1.5 rounded-lg whitespace-nowrap">
+          ออก
+        </button>
+      `;
+    }
+
+    const canManageStudents = role === "ADMIN" || role === "EXEC";
+    document.getElementById("btn-header-add").classList.toggle("hidden", !canManageStudents);
+    document.getElementById("btn-header-bill").classList.toggle("hidden", !canManageStudents);
+    document.getElementById("admin-user-panel").classList.toggle("hidden", role !== "ADMIN");
+
+    const allTabs = ["students", "attendance", "att-summary", "quickpay", "expenses", "summary", "settings"];
+    allTabs.forEach(t => {
+      const lockIcon = document.getElementById(`lock-${t}`);
+      if (lockIcon) lockIcon.classList.toggle("hidden", canAccessTab(t));
+    });
+
+    if (!canAccessTab(currentTab)) {
+      currentTab = "att-summary";
+    }
+    activateTabView(currentTab);
+    renderAdminUsersTable();
+  }
+
+  function renderAdminUsersTable() {
+    const tbody = document.getElementById("adminUsersTableBody");
+    if (!tbody) return;
+    tbody.innerHTML = state.users.map(u => `
+      <tr>
+        <td class="p-2.5 font-bold text-slate-900">${u.username}</td>
+        <td class="p-2.5">${ROLE_LABELS[u.role] || u.role}</td>
+        <td class="p-2.5">${u.mustChangePin ? '<span class="text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">รหัสเริ่มต้น (200137)</span>' : '<span class="text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">เปลี่ยนรหัสแล้ว</span>'}</td>
+        <td class="p-2.5 text-right space-x-1">
+          <button onclick="adminResetUserPin('${u.username}')" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-2 py-1 rounded-lg font-medium">รีเซ็ต PIN</button>
+          ${u.username !== 'banktkd' ? `<button onclick="adminDeleteUser('${u.username}')" class="bg-red-100 hover:bg-red-200 text-red-700 px-2 py-1 rounded-lg font-medium">ลบ</button>` : ''}
+        </td>
+      </tr>
+    `).join("");
+  }
+
+  function adminCreateUser() {
+    if (getCurrentRole() !== "ADMIN") return;
+    const username = document.getElementById("new-user-username").value.trim().toLowerCase();
+    const role = document.getElementById("new-user-role").value;
+    if (!username || !/^[a-z0-9_]+$/.test(username)) {
+      return alert("กรุณากรอก Username เป็นภาษาอังกฤษพิมพ์เล็กหรือตัวเลขเท่านั้น");
+    }
+    if (state.users.some(u => u.username === username)) {
+      return alert("มี Username นี้อยู่ในระบบแล้ว");
+    }
+    state.users.push({ username, pin: "200137", role, mustChangePin: true });
+    document.getElementById("new-user-username").value = "";
+    saveState();
+    renderAdminUsersTable();
+    showToast("🛡️", `สร้างผู้ใช้ ${username} แล้ว`, `สิทธิ์: ${ROLE_LABELS[role]} | PIN: 200137`);
+  }
+
+  function adminResetUserPin(username) {
+    if (getCurrentRole() !== "ADMIN") return;
+    const u = state.users.find(x => x.username === username);
+    if (!u || !confirm(`รีเซ็ตรหัส PIN ของ ${username} กลับเป็น 200137?`)) return;
+    u.pin = "200137";
+    u.mustChangePin = true;
+    saveState();
+    renderAdminUsersTable();
+    showToast("🔑", `รีเซ็ต PIN ${username} แล้ว`, "รหัสเริ่มต้นคือ 200137");
+  }
+
+  function adminDeleteUser(username) {
+    if (getCurrentRole() !== "ADMIN" || username === "banktkd") return;
+    if (!confirm(`ลบผู้ใช้ ${username} ออกจากระบบ?`)) return;
+    state.users = state.users.filter(u => u.username !== username);
+    saveState();
+    renderAdminUsersTable();
+    showToast("🗑️", `ลบผู้ใช้ ${username} แล้ว`, "");
+  }
+
+  // --- IPHONE PIN AUTH MODAL LOGIC ---
+  function openPinLoginModal(targetTab = null) {
+    pinPendingTab = targetTab;
+    pinMode = "LOGIN";
+    pinBuffer = "";
+    pinTempNew = "";
+
+    const sel = document.getElementById("pinUsernameSelect");
+    sel.innerHTML = state.users.map(u => `<option value="${u.username}">👤 ${u.username} — ${ROLE_LABELS[u.role] || u.role}</option>`).join("");
+
+    document.getElementById("pinUserSelectWrap").classList.remove("hidden");
+    document.getElementById("pinCloseBtn").classList.remove("hidden");
+    document.getElementById("pinSkipChangeBtn").classList.add("hidden");
+    document.getElementById("pinModalBadge").textContent = "🔐 เข้าสู่ระบบเจ้าหน้าที่";
+    document.getElementById("pinModalTitle").textContent = "ลงชื่อเข้าใช้งาน";
+    document.getElementById("pinModalSubtitle").textContent = "เลือกชื่อผู้ใช้และกดรหัส PIN 6 หลัก";
+    document.getElementById("pinErrorMsg").textContent = "";
+    updatePinDots();
+    document.getElementById("pinAuthModal").classList.remove("hidden");
+  }
+
+  function openVoluntaryChangePin() {
+    if (!currentUser) return;
+    pinMode = "VOLUNTARY_CHANGE_STEP1";
+    pinBuffer = "";
+    pinTempNew = "";
+    document.getElementById("pinUserSelectWrap").classList.add("hidden");
+    document.getElementById("pinCloseBtn").classList.remove("hidden");
+    document.getElementById("pinSkipChangeBtn").classList.add("hidden");
+    document.getElementById("pinModalBadge").textContent = `🔢 เปลี่ยนรหัส PIN (${currentUser.username})`;
+    document.getElementById("pinModalTitle").textContent = "ตั้งรหัส PIN ใหม่ 6 หลัก";
+    document.getElementById("pinModalSubtitle").textContent = "กดตัวเลข 6 หลักที่ต้องการตั้งใหม่";
+    document.getElementById("pinErrorMsg").textContent = "";
+    updatePinDots();
+    document.getElementById("pinAuthModal").classList.remove("hidden");
+  }
+
+  function onPinUserChange() {
+    pinBuffer = "";
+    document.getElementById("pinErrorMsg").textContent = "";
+    updatePinDots();
+  }
+
+  function closePinModal() {
+    document.getElementById("pinAuthModal").classList.add("hidden");
+    pinBuffer = "";
+    pinPendingTab = null;
+  }
+
+  function updatePinDots() {
+    const dots = document.querySelectorAll("#pinDotsWrap .pin-dot");
+    dots.forEach((dot, i) => {
+      if (i < pinBuffer.length) {
+        dot.classList.add("bg-white", "border-white", "scale-110");
+      } else {
+        dot.classList.remove("bg-white", "border-white", "scale-110");
+      }
+    });
+  }
+
+  function triggerPinError(msg) {
+    document.getElementById("pinErrorMsg").textContent = msg;
+    const wrap = document.getElementById("pinDotsWrap");
+    wrap.classList.remove("shake-anim");
+    void wrap.offsetWidth;
+    wrap.classList.add("shake-anim");
+    pinBuffer = "";
+    setTimeout(updatePinDots, 250);
+  }
+
+  function pressPinKey(digit) {
+    if (pinBuffer.length >= 6) return;
+    pinBuffer += digit;
+    document.getElementById("pinErrorMsg").textContent = "";
+    updatePinDots();
+    if (pinBuffer.length === 6) {
+      setTimeout(handleCompletePin, 140);
+    }
+  }
+
+  function backspacePinKey() {
+    pinBuffer = pinBuffer.slice(0, -1);
+    updatePinDots();
+  }
+
+  function clearPinInput() {
+    pinBuffer = "";
+    document.getElementById("pinErrorMsg").textContent = "";
+    updatePinDots();
+  }
+
+  function handleCompletePin() {
+    if (pinMode === "LOGIN") {
+      const username = document.getElementById("pinUsernameSelect").value;
+      const user = state.users.find(u => u.username === username);
+      if (!user || user.pin !== pinBuffer) {
+        return triggerPinError("รหัส PIN ไม่ถูกต้อง ลองใหม่อีกครั้ง");
+      }
+      currentUser = user;
+      sessionStorage.setItem("ytkd_logged_user", user.username);
+
+      if (user.mustChangePin) {
+        pinMode = "FIRST_CHANGE_STEP1";
+        pinBuffer = "";
+        pinTempNew = "";
+        document.getElementById("pinUserSelectWrap").classList.add("hidden");
+        document.getElementById("pinCloseBtn").classList.add("hidden");
+        document.getElementById("pinSkipChangeBtn").classList.remove("hidden");
+        document.getElementById("pinModalBadge").textContent = `🔐 ล็อกอินครั้งแรก: ${user.username}`;
+        document.getElementById("pinModalTitle").textContent = "ตั้งรหัส PIN ใหม่ 6 หลัก";
+        document.getElementById("pinModalSubtitle").textContent = "เปลี่ยนจากรหัสเริ่มต้นเพื่อความปลอดภัย (หรือกดข้ามได้)";
+        updatePinDots();
+        return;
+      }
+
+      finishLoginSuccess();
+    } else if (pinMode === "FIRST_CHANGE_STEP1" || pinMode === "VOLUNTARY_CHANGE_STEP1") {
+      pinTempNew = pinBuffer;
+      pinBuffer = "";
+      pinMode = pinMode === "FIRST_CHANGE_STEP1" ? "FIRST_CHANGE_STEP2" : "VOLUNTARY_CHANGE_STEP2";
+      document.getElementById("pinModalTitle").textContent = "ยืนยันรหัส PIN ใหม่อีกครั้ง";
+      document.getElementById("pinModalSubtitle").textContent = "กดรหัส 6 หลักเดิมซ้ำเพื่อยืนยัน";
+      updatePinDots();
+    } else if (pinMode === "FIRST_CHANGE_STEP2" || pinMode === "VOLUNTARY_CHANGE_STEP2") {
+      if (pinBuffer !== pinTempNew) {
+        pinMode = pinMode === "FIRST_CHANGE_STEP2" ? "FIRST_CHANGE_STEP1" : "VOLUNTARY_CHANGE_STEP1";
+        pinTempNew = "";
+        document.getElementById("pinModalTitle").textContent = "ตั้งรหัส PIN ใหม่ 6 หลัก";
+        return triggerPinError("รหัส 2 ครั้งไม่ตรงกัน กรุณาตั้งใหม่");
+      }
+      currentUser.pin = pinTempNew;
+      currentUser.mustChangePin = false;
+      saveState();
+      renderAdminUsersTable();
+      showToast("🔐", "เปลี่ยนรหัส PIN สำเร็จ", `บันทึก PIN ใหม่ของ ${currentUser.username} แล้ว`);
+      finishLoginSuccess();
+    }
+  }
+
+  function skipFirstLoginChange() {
+    if (!currentUser) return;
+    currentUser.mustChangePin = false;
+    saveState();
+    renderAdminUsersTable();
+    finishLoginSuccess();
+  }
+
+  function finishLoginSuccess() {
+    const target = pinPendingTab;
+    closePinModal();
+    applyRoleUI();
+    renderAll();
+    if (target && canAccessTab(target)) {
+      switchTab(target);
+    } else if (getCurrentRole() === "COACH") {
+      switchTab("attendance");
+    } else {
+      switchTab("students");
+    }
+    showToast("✅", `เข้าสู่ระบบ ${currentUser.username}`, `สิทธิ์: ${ROLE_LABELS[currentUser.role]}`);
+  }
+
+  function logoutUser() {
+    currentUser = null;
+    sessionStorage.removeItem("ytkd_logged_user");
+    applyRoleUI();
+    switchTab("att-summary");
+    renderAll();
+    showToast("👋", "ออกจากระบบแล้ว", "กลับสู่โหมดผู้ปกครอง");
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (document.getElementById("pinAuthModal").classList.contains("hidden")) return;
+    if (/^[0-9]$/.test(e.key)) pressPinKey(e.key);
+    else if (e.key === "Backspace") backspacePinKey();
+    else if (e.key === "Escape" && !document.getElementById("pinCloseBtn").classList.contains("hidden")) closePinModal();
+  });
 
   function getCurrentYearMonth(offsetMonths = 0) {
     const d = new Date();
@@ -696,17 +1169,26 @@
     const cleanedStudents = rawList.filter(Boolean).map(s => ({
       ...s,
       attendedDates: Array.isArray(s.attendedDates) ? s.attendedDates : [],
-      isRetired: Boolean(s.isRetired)
+      isRetired: Boolean(s.isRetired),
+      lastPaidDate: typeof s.lastPaidDate === "string" ? s.lastPaidDate : ""
     }));
     const cleanedTx = Array.isArray(data.transactions) ? data.transactions : (data.transactions ? Object.values(data.transactions) : []);
+    const cleanedUsers = data.users ? ensureUsersMerged(Array.isArray(data.users) ? data.users : Object.values(data.users)) : state.users;
 
-    const newHash = JSON.stringify({ students: cleanedStudents, transactions: cleanedTx });
+    const newHash = JSON.stringify({ students: cleanedStudents, transactions: cleanedTx, users: cleanedUsers });
     if (newHash === lastSyncedHash) return;
 
     lastSyncedHash = newHash;
     state.students = cleanedStudents;
     state.transactions = cleanedTx;
+    state.users = cleanedUsers;
+    if (currentUser) {
+      const updatedMe = state.users.find(u => u.username === currentUser.username);
+      if (updatedMe) currentUser = updatedMe;
+    }
+
     localStorage.setItem("ytkd_billing_v4", JSON.stringify(state));
+    renderAdminUsersTable();
     renderAll();
     if (selectedStudentId && !document.getElementById("studentModal").classList.contains("hidden")) {
       if (state.students.some(s => s.id === selectedStudentId)) openStudentModal(selectedStudentId);
@@ -718,7 +1200,7 @@
     if (liveStream) { liveStream.close(); liveStream = null; }
     if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
 
-    const baseUrl = (state.firebaseUrl || "").replace(/\/$/, "");
+    const baseUrl = (state.firebaseUrl || DEFAULT_FIREBASE_URL).replace(/\/$/, "");
     if (!baseUrl) {
       setSyncStatus("offline", "ออฟไลน์ (ในเครื่อง)");
       return;
@@ -727,7 +1209,6 @@
     const endpoint = `${baseUrl}/ytkd_gym.json`;
     setSyncStatus("syncing", "กำลังเชื่อมต่อ...");
 
-    // โหลดข้อมูลล่าสุดจากคลาวด์ก่อนเสมอเพื่อไม่ให้เครื่องใหม่ทับเครื่องเก่า
     try {
       const res = await fetch(endpoint);
       const remoteData = await res.json();
@@ -735,16 +1216,15 @@
         applyRemotePayload(remoteData);
         runAutoMonthlyBilling(getCurrentYearMonth());
       } else {
-        // คลาวด์ยังว่างอยู่ ให้ส่งข้อมูลเริ่มต้นขึ้นคลาวด์
         runAutoMonthlyBilling(getCurrentYearMonth());
         await pushFullStateToFirebase();
       }
+      setSyncStatus("live", "ซิงก์สดออนไลน์");
     } catch (e) {
       console.error(e);
       renderAll();
     }
 
-    // เปิด SSE Stream รับอัปเดตสดแบบ Real-time ทันทีที่อีกเครื่องกด
     try {
       liveStream = new EventSource(endpoint);
       liveStream.addEventListener("put", (e) => {
@@ -764,17 +1244,21 @@
       liveStream.onerror = () => setSyncStatus("syncing", "กำลังเชื่อมใหม่...");
     } catch (e) {}
 
-    // สำรองเช็กซ้ำทุก 4 วินาทีเผื่อมือถือพักหน้าจอ
     pollTimer = setInterval(() => {
       fetch(endpoint).then(r => r.json()).then(applyRemotePayload).catch(() => {});
     }, 4000);
   }
 
   async function pushFullStateToFirebase() {
-    const baseUrl = (state.firebaseUrl || "").replace(/\/$/, "");
+    const baseUrl = (state.firebaseUrl || DEFAULT_FIREBASE_URL).replace(/\/$/, "");
     if (!baseUrl) return;
-    const payload = { students: state.students, transactions: state.transactions, updatedAt: Date.now() };
-    lastSyncedHash = JSON.stringify({ students: state.students, transactions: state.transactions });
+    const payload = {
+      students: state.students,
+      transactions: state.transactions,
+      users: state.users,
+      updatedAt: Date.now()
+    };
+    lastSyncedHash = JSON.stringify({ students: state.students, transactions: state.transactions, users: state.users });
     await fetch(`${baseUrl}/ytkd_gym.json`, {
       method: "PUT",
       body: JSON.stringify(payload)
@@ -782,7 +1266,7 @@
   }
 
   function pushBackupToGoogleSheet(notify = false) {
-    const scriptUrl = (state.appsScriptUrl || "").trim();
+    const scriptUrl = (state.appsScriptUrl || DEFAULT_APPS_SCRIPT_URL).trim();
     if (!scriptUrl) {
       if (notify) alert("กรุณาใส่ Google Apps Script Web App URL ก่อนครับ");
       return;
@@ -799,9 +1283,9 @@
 
   function saveState(updatedStudent = null) {
     localStorage.setItem("ytkd_billing_v4", JSON.stringify(state));
-    lastSyncedHash = JSON.stringify({ students: state.students, transactions: state.transactions });
+    lastSyncedHash = JSON.stringify({ students: state.students, transactions: state.transactions, users: state.users });
 
-    const baseUrl = (state.firebaseUrl || "").replace(/\/$/, "");
+    const baseUrl = (state.firebaseUrl || DEFAULT_FIREBASE_URL).replace(/\/$/, "");
     if (baseUrl) {
       setSyncStatus("syncing", "กำลังบันทึก...");
       if (updatedStudent) {
@@ -827,8 +1311,8 @@
   }
 
   function saveSyncSettings() {
-    state.firebaseUrl = document.getElementById("firebaseUrlInput").value.trim();
-    state.appsScriptUrl = document.getElementById("appsScriptUrlInput").value.trim();
+    state.firebaseUrl = document.getElementById("firebaseUrlInput").value.trim() || DEFAULT_FIREBASE_URL;
+    state.appsScriptUrl = document.getElementById("appsScriptUrlInput").value.trim() || DEFAULT_APPS_SCRIPT_URL;
     localStorage.setItem("ytkd_billing_v4", JSON.stringify(state));
     if (state.firebaseUrl) startRealtimeSync();
     else setSyncStatus("offline", "ออฟไลน์ (ในเครื่อง)");
@@ -1014,6 +1498,17 @@
     document.getElementById("attNormalGrid").innerHTML = normals.map(buildAttCard).join("") || `<p class="text-xs text-slate-400">ไม่มีรายชื่อ</p>`;
   }
 
+  function formatLatestPaymentColumn(s) {
+    const paidLabel = s.lastPaidDate ? formatThaiDateShort(s.lastPaidDate) : "";
+    if (s.balance < 0) {
+      const datePart = paidLabel ? `${paidLabel} ` : "ยังไม่ชำระ ";
+      return `<span class="text-xs font-bold text-red-600 bg-red-50 border border-red-200 px-2 py-1 rounded-lg inline-block">${datePart}(มียอดค้างชำระ)</span>`;
+    } else {
+      const datePart = paidLabel ? `${paidLabel} ` : "";
+      return `<span class="text-xs font-medium text-emerald-700">${datePart}(ชำระครบ)</span>`;
+    }
+  }
+
   function renderAttendanceSummary() {
     const tbody = document.getElementById("attSummaryBody");
     const activeStudents = state.students.filter(s => !s.isRetired);
@@ -1045,11 +1540,13 @@
         : `<span class="text-xs text-slate-400">ยังไม่มีบันทึก</span>`;
 
       const planText = COURSE_CONFIG[s.planType] ? COURSE_CONFIG[s.planType].short : (s.isAthlete ? "นักกีฬา (บวกเพิ่ม)" : "รายเดือนปกติ");
+      const paymentCol = formatLatestPaymentColumn(s);
 
       return `
         <tr onclick="openAttHistoryModal(${s.id})" class="${rowClass} cursor-pointer transition">
           <td class="p-2.5 sm:p-3 font-bold whitespace-nowrap">#${String(s.id).padStart(2, '0')} ${s.name}</td>
           <td class="p-2.5 sm:p-3 text-xs whitespace-nowrap">${planText}</td>
+          <td class="p-2.5 sm:p-3 whitespace-nowrap">${paymentCol}</td>
           <td class="p-2.5 sm:p-3 text-center font-bold whitespace-nowrap">${count}${target > 0 ? ' / ' + target : ''}</td>
           <td class="p-2.5 sm:p-3">${dateChips}</td>
           <td class="p-2.5 sm:p-3 text-center whitespace-nowrap">${statusBadge}</td>
@@ -1059,6 +1556,7 @@
   }
 
   function toggleCheckInDate(id) {
+    if (!canAccessTab("attendance")) return;
     const s = state.students.find(x => x.id === id);
     if (!s || s.isRetired) return;
     const selectedDate = document.getElementById("attendanceDateInput").value || new Date().toISOString().slice(0, 10);
@@ -1083,6 +1581,7 @@
   }
 
   function changeStudentPlan(id, planType) {
+    if (getCurrentRole() === "PARENT") return;
     const s = state.students.find(x => x.id === id);
     if (!s) return;
     s.planType = planType;
@@ -1095,6 +1594,11 @@
     attHistoryStudentId = id;
     const s = state.students.find(x => x.id === id);
     if (!s) return;
+
+    const isParent = getCurrentRole() === "PARENT";
+    document.getElementById("att-modal-edit-box").classList.toggle("hidden", isParent);
+    document.getElementById("att-clear-all-btn").classList.toggle("hidden", isParent);
+
     document.getElementById("att-hist-title").textContent = `${s.name} — มาเรียน ${(s.attendedDates || []).length} ครั้ง`;
     document.getElementById("att-modal-plan").value = s.planType;
     const list = document.getElementById("att-hist-list");
@@ -1104,7 +1608,7 @@
       list.innerHTML = s.attendedDates.map((d, i) => `
         <div class="flex justify-between items-center bg-slate-50 px-3 py-2 rounded-xl border">
           <span class="font-medium text-xs">ครั้งที่ ${i + 1}: <strong>${formatThaiDateShort(d)}</strong> (${d})</span>
-          <button onclick="removeSpecificAttDate('${d}')" class="text-xs text-red-600 hover:underline font-bold">ลบ</button>
+          ${isParent ? '' : `<button onclick="removeSpecificAttDate('${d}')" class="text-xs text-red-600 hover:underline font-bold">ลบ</button>`}
         </div>
       `).join("");
     }
@@ -1114,6 +1618,7 @@
   function closeAttHistoryModal() { document.getElementById("attHistoryModal").classList.add("hidden"); }
 
   function addManualAttDate() {
+    if (getCurrentRole() === "PARENT") return;
     const s = state.students.find(x => x.id === attHistoryStudentId);
     const d = document.getElementById("att-add-date").value;
     if (!s || !d) return;
@@ -1129,6 +1634,7 @@
   }
 
   function removeSpecificAttDate(dateStr) {
+    if (getCurrentRole() === "PARENT") return;
     const s = state.students.find(x => x.id === attHistoryStudentId);
     if (!s) return;
     s.attendedDates = (s.attendedDates || []).filter(d => d !== dateStr);
@@ -1138,6 +1644,7 @@
   }
 
   function clearAllStudentDates() {
+    if (getCurrentRole() === "PARENT") return;
     const s = state.students.find(x => x.id === attHistoryStudentId);
     if (!s || !confirm(`ล้างประวัติวันที่มาเรียนทั้งหมดของ ${s.name}?`)) return;
     s.attendedDates = [];
@@ -1147,15 +1654,17 @@
   }
 
   function openStudentModal(id) {
+    if (!canAccessTab("students")) return;
     selectedStudentId = id;
     const s = state.students.find(x => x.id === id);
     if (!s) return;
 
     const fee = getStudentMonthlyFee(s);
+    const paidInfo = s.lastPaidDate ? ` | ชำระล่าสุด: ${formatThaiDateShort(s.lastPaidDate)}` : "";
     document.getElementById("modal-name").textContent = `#${String(s.id).padStart(2, '0')} ${s.name}`;
     document.getElementById("modal-sub").textContent = s.isRetired
-      ? "สถานะ: กลุ่มที่ลาออก"
-      : `ปกติ: ${s.normalFee.toLocaleString()} บ. | นักกีฬาบวกเพิ่ม: +${s.athleteFee.toLocaleString()} บ. (รวม ${fee.toLocaleString()} บ.)`;
+      ? `สถานะ: กลุ่มที่ลาออก${paidInfo}`
+      : `ปกติ: ${s.normalFee.toLocaleString()} บ. | นักกีฬาบวกเพิ่ม: +${s.athleteFee.toLocaleString()} บ.${paidInfo}`;
 
     const balEl = document.getElementById("modal-balance");
     const boxEl = document.getElementById("modal-balance-box");
@@ -1251,7 +1760,11 @@
     const amt = Number(document.getElementById("pay-amount").value);
     const method = document.getElementById("pay-method").value;
     if (!s || amt <= 0) return alert("กรุณาระบุจำนวนเงิน");
+
+    const todayISO = new Date().toISOString().slice(0, 10);
     s.balance += amt;
+    s.lastPaidDate = todayISO;
+
     state.transactions.unshift({
       id: Date.now(), date: new Date().toLocaleString('th-TH'), type: "INCOME",
       title: `ค่าเรียน - ${s.name}`, method, amount: amt
@@ -1259,7 +1772,7 @@
     saveState(s);
     renderAll();
     openStudentModal(s.id);
-    showToast("💰", `รับเงิน ${s.name} +${amt.toLocaleString()} ฿`, `Balance: ${s.balance > 0 ? '+' : ''}${s.balance.toLocaleString()} ฿`);
+    showToast("💰", `รับเงิน ${s.name} +${amt.toLocaleString()} ฿`, `ชำระล่าสุด: ${formatThaiDateShort(todayISO)}`);
   }
 
   function toggleEditPlanFields() {
@@ -1335,7 +1848,10 @@
     showToast("🗑️", `ลบ ${removedName} ถาวรแล้ว`, "นำออกจากรายชื่อเรียบร้อย");
   }
 
-  function openAddStudentModal() { document.getElementById("addModal").classList.remove("hidden"); }
+  function openAddStudentModal() {
+    if (!canAccessTab("students")) return;
+    document.getElementById("addModal").classList.remove("hidden");
+  }
   function closeAddStudentModal() { document.getElementById("addModal").classList.add("hidden"); }
   function onNewPlanChange() {
     const pt = document.getElementById("new-planType").value;
@@ -1353,7 +1869,7 @@
 
     state.students.push({
       id: newId, name, planType, normalFee, athleteFee, isAthlete, isRetired: false,
-      balance: -initialFee, attendedDates: [], lastBilledMonth: getCurrentYearMonth()
+      balance: -initialFee, lastPaidDate: "", attendedDates: [], lastBilledMonth: getCurrentYearMonth()
     });
     document.getElementById("new-name").value = "";
     saveState();
@@ -1368,6 +1884,7 @@
     if (type === "PRIVATE") document.getElementById("qp-amount").value = 500 * qty;
   }
   function submitQuickPay() {
+    if (!canAccessTab("quickpay")) return;
     const typeEl = document.getElementById("qp-type");
     const typeLabel = typeEl.options[typeEl.selectedIndex].text;
     const student = document.getElementById("qp-student").value.trim() || "ไม่ระบุชื่อ";
@@ -1386,6 +1903,7 @@
     showToast("💰", "บันทึกรายรับเรียบร้อย", `+${amount.toLocaleString()} ฿`);
   }
   function submitExpense() {
+    if (!canAccessTab("expenses")) return;
     const cat = document.getElementById("ex-category").value;
     const detail = document.getElementById("ex-detail").value.trim();
     const amount = Number(document.getElementById("ex-amount").value);
@@ -1438,13 +1956,26 @@
     a.click();
   }
 
-  function switchTab(tab) {
+  function activateTabView(tab) {
+    currentTab = tab;
     ["students", "attendance", "att-summary", "quickpay", "expenses", "summary", "settings"].forEach(t => {
       document.getElementById(`view-${t}`).classList.add("hidden");
-      document.getElementById(`tab-${t}`).className = "text-slate-300 hover:bg-slate-700 px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0";
+      document.getElementById(`tab-${t}`).className = "text-slate-300 hover:bg-slate-700 px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0 flex items-center gap-1";
     });
     document.getElementById(`view-${tab}`).classList.remove("hidden");
-    document.getElementById(`tab-${tab}`).className = "tab-active px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0";
+    document.getElementById(`tab-${tab}`).className = "tab-active px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0 flex items-center gap-1";
+  }
+
+  function switchTab(tab) {
+    if (!canAccessTab(tab)) {
+      if (!currentUser) {
+        openPinLoginModal(tab);
+      } else {
+        showToast("🔒", "ไม่มีสิทธิ์เข้าถึงหน้านี้", `บัญชี ${currentUser.username} (${ROLE_LABELS[currentUser.role]}) เข้าได้เฉพาะหน้าเช็คชื่อและตารางสรุปมาเรียน`);
+      }
+      return;
+    }
+    activateTabView(tab);
   }
 
   init();
