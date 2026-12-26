@@ -18,12 +18,12 @@
     body {
       padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
     }
-    input[type="date"], select, input[type="text"], input[type="number"] {
+    input[type="date"], select, input[type="text"], input[type="number"], input[type="url"] {
       max-width: 100%;
       font-size: 16px;
     }
     @media (min-width: 768px) {
-      input[type="date"], select, input[type="text"], input[type="number"] {
+      input[type="date"], select, input[type="text"], input[type="number"], input[type="url"] {
         font-size: 14px;
       }
     }
@@ -510,10 +510,13 @@
   <!-- MODAL: PAYMENT / MANAGE STUDENT -->
   <div id="studentModal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4 max-h-[92vh] overflow-y-auto">
-      <div class="flex justify-between items-start">
-        <div class="min-w-0">
-          <h3 id="modal-name" class="text-lg font-bold truncate">ชื่อนักเรียน</h3>
-          <p id="modal-sub" class="text-xs text-slate-500">รายละเอียด</p>
+      <div class="flex justify-between items-start gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="modal-avatar-wrap" class="shrink-0"></div>
+          <div class="min-w-0">
+            <h3 id="modal-name" class="text-lg font-bold truncate">ชื่อนักเรียน</h3>
+            <p id="modal-sub" class="text-xs text-slate-500">รายละเอียด</p>
+          </div>
         </div>
         <button onclick="closeStudentModal()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none px-1">&times;</button>
       </div>
@@ -578,8 +581,12 @@
       </div>
 
       <details id="modal-edit-details" class="text-xs border-t pt-2">
-        <summary class="cursor-pointer text-slate-700 font-bold">✏️ แก้ไขเรทค่าเรียน / รูปแบบคอร์ส</summary>
+        <summary class="cursor-pointer text-slate-700 font-bold">✏️ แก้ไขเรทค่าเรียน / รูปแบบคอร์ส / รูปโปรไฟล์</summary>
         <div class="mt-2 space-y-2 bg-slate-50 p-3 rounded-xl">
+          <div>
+            <label class="block mb-1">URL รูปโปรไฟล์นักเรียน</label>
+            <input type="url" id="edit-photoUrl" placeholder="https://i.ibb.co/..." class="w-full border rounded-lg px-2 py-1.5 bg-white">
+          </div>
           <div>
             <label class="block mb-1">รูปแบบการเรียน</label>
             <select id="edit-planType" onchange="toggleEditPlanFields()" class="w-full border rounded-lg px-2 py-1.5">
@@ -623,8 +630,11 @@
   <!-- MODAL: ATTENDANCE DETAIL & EDIT -->
   <div id="attHistoryModal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 shadow-xl space-y-3 text-sm max-h-[90vh] overflow-y-auto">
-      <div class="flex justify-between items-center border-b pb-2">
-        <h3 id="att-hist-title" class="text-base font-bold truncate">รายละเอียดการมาเรียน</h3>
+      <div class="flex justify-between items-center border-b pb-2 gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="att-hist-avatar-wrap" class="shrink-0"></div>
+          <h3 id="att-hist-title" class="text-base font-bold truncate">รายละเอียดการมาเรียน</h3>
+        </div>
         <button onclick="closeAttHistoryModal()" class="text-slate-400 text-2xl font-bold leading-none px-1">&times;</button>
       </div>
 
@@ -682,6 +692,10 @@
         <input type="text" id="new-name" placeholder="เช่น น้องวิน" class="w-full border rounded-xl px-3 py-2">
       </div>
       <div>
+        <label class="block font-medium mb-1">URL รูปโปรไฟล์นักเรียน (ไม่บังคับ)</label>
+        <input type="url" id="new-photoUrl" placeholder="https://i.ibb.co/..." class="w-full border rounded-xl px-3 py-2">
+      </div>
+      <div>
         <label class="block font-medium mb-1">ประเภทคอร์ส</label>
         <select id="new-planType" onchange="onNewPlanChange()" class="w-full border rounded-xl px-3 py-2 bg-slate-50">
           <option value="MONTHLY">รายเดือน (ตัดยอดทุกวันที่ 1)</option>
@@ -712,6 +726,7 @@
 <script>
   const DEFAULT_FIREBASE_URL = "https://ytkd-gym-default-rtdb.asia-southeast1.firebasedatabase.app";
   const DEFAULT_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwM47GRztoDjGZ7qmYarUFTNrv4aFLQSgqnVt3eahOiEFZCLWrGKrzT1tZ_xMW6LVy5/exec";
+  const HARU_PHOTO_URL = "https://i.ibb.co/d0z62Xsk/Gemini-Generated-Image-e0f37eb450055f51.jpg";
 
   const DEFAULT_USERS = [
     { username: "banktkd", pin: "200137", role: "ADMIN", mustChangePin: true },
@@ -742,22 +757,22 @@
   };
 
   const INITIAL_STUDENTS = [
-    { id: 1, name: "ไอซ์", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" },
-    { id: 2, name: "ภูเขา", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" },
-    { id: 3, name: "พัชชี่", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" },
-    { id: 4, name: "ต้นหอม", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" },
-    { id: 5, name: "ภูผา", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" },
-    { id: 6, name: "พัท", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" },
-    { id: 7, name: "พีท", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" },
-    { id: 8, name: "นัท", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" },
-    { id: 9, name: "ภูหล่อ", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" },
-    { id: 10, name: "พูน", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" },
-    { id: 11, name: "เวกัส", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" },
-    { id: 12, name: "ทับทิม", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" },
-    { id: 13, name: "จอห์นนี่", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" },
-    { id: 14, name: "ออดี้", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" },
-    { id: 15, name: "ต้องตา", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" },
-    { id: 16, name: "ฮารุ", planType: "MONTHLY", normalFee: 1200, athleteFee: 0, isAthlete: true, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "" }
+    { id: 1, name: "ไอซ์", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "", photoUrl: "" },
+    { id: 2, name: "ภูเขา", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "", photoUrl: "" },
+    { id: 3, name: "พัชชี่", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "", photoUrl: "" },
+    { id: 4, name: "ต้นหอม", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "", photoUrl: "" },
+    { id: 5, name: "ภูผา", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "", photoUrl: "" },
+    { id: 6, name: "พัท", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "", photoUrl: "" },
+    { id: 7, name: "พีท", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "", photoUrl: "" },
+    { id: 8, name: "นัท", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "", photoUrl: "" },
+    { id: 9, name: "ภูหล่อ", planType: "MONTHLY", normalFee: 1000, athleteFee: 0, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "", photoUrl: "" },
+    { id: 10, name: "พูน", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "", photoUrl: "" },
+    { id: 11, name: "เวกัส", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "", photoUrl: "" },
+    { id: 12, name: "ทับทิม", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "", photoUrl: "" },
+    { id: 13, name: "จอห์นนี่", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "", photoUrl: "" },
+    { id: 14, name: "ออดี้", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "", photoUrl: "" },
+    { id: 15, name: "ต้องตา", planType: "MONTHLY", normalFee: 1200, athleteFee: 500, isAthlete: false, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "", photoUrl: "" },
+    { id: 16, name: "ฮารุ", planType: "MONTHLY", normalFee: 1200, athleteFee: 0, isAthlete: true, isRetired: false, balance: 0, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: "", photoUrl: HARU_PHOTO_URL }
   ];
 
   const COURSE_CONFIG = {
@@ -790,6 +805,45 @@
   let pinBuffer = "";
   let pinTempNew = "";
   let pinPendingTab = null;
+
+  function getSafeImageUrl(student) {
+    const raw = (student && (student.photoDirectUrl || student.photoUrl) ? (student.photoDirectUrl || student.photoUrl) : "").trim();
+    if (!raw || /^https?:\/\/ibb\.co\/[^/]+$/i.test(raw)) return "";
+    return /^https?:\/\//i.test(raw) ? raw : "";
+  }
+
+  function renderAvatar(student, sizeClass = "w-11 h-11") {
+    const safeName = (student && student.name ? student.name : "?").trim();
+    const initial = safeName.slice(0, 1);
+    const src = getSafeImageUrl(student);
+    if (!src) {
+      return `<div class="${sizeClass} rounded-full bg-slate-200 text-slate-700 font-bold flex items-center justify-center shrink-0 text-sm">🥋</div>`;
+    }
+    const escapedSrc = src.replace(/"/g, "&quot;");
+    const escapedName = safeName.replace(/"/g, "&quot;");
+    return `
+      <img src="${escapedSrc}" alt="${escapedName}"
+        class="${sizeClass} rounded-full object-cover border border-slate-300 shrink-0 bg-slate-100 shadow-xs"
+        onerror="this.outerHTML='<div class=\\'${sizeClass} rounded-full bg-slate-200 text-slate-700 font-bold flex items-center justify-center shrink-0 text-xs\\'>${initial}</div>'">
+    `;
+  }
+
+  function normalizeStudentRecord(s) {
+    const isHaru = Number(s.id) === 16 || (s.name || "").trim() === "ฮารุ";
+    const existingPhoto = typeof s.photoUrl === "string" ? s.photoUrl.trim() : "";
+    const resolvedPhoto = (!existingPhoto || existingPhoto === "https://ibb.co/ns5fc4qQ") && isHaru
+      ? HARU_PHOTO_URL
+      : existingPhoto;
+
+    return {
+      ...s,
+      attendedDates: Array.isArray(s.attendedDates) ? s.attendedDates : [],
+      isRetired: Boolean(s.isRetired),
+      lastPaidDate: typeof s.lastPaidDate === "string" ? s.lastPaidDate : "",
+      paidStatusTag: typeof s.paidStatusTag === "string" ? s.paidStatusTag : "",
+      photoUrl: resolvedPhoto
+    };
+  }
 
   function getCurrentRole() {
     return currentUser ? currentUser.role : "PARENT";
@@ -859,18 +913,13 @@
 
     if (saved) {
       state = JSON.parse(saved);
-      state.students.forEach(s => {
-        if (!Array.isArray(s.attendedDates)) s.attendedDates = [];
-        s.isRetired = Boolean(s.isRetired);
-        if (typeof s.lastPaidDate !== "string") s.lastPaidDate = "";
-        if (typeof s.paidStatusTag !== "string") s.paidStatusTag = "";
-      });
+      state.students = (state.students || []).map(normalizeStudentRecord);
       if (!Array.isArray(state.deletedTxIds)) state.deletedTxIds = [];
       state.users = ensureUsersMerged(state.users);
       if (!state.firebaseUrl) state.firebaseUrl = DEFAULT_FIREBASE_URL;
       if (!state.appsScriptUrl) state.appsScriptUrl = DEFAULT_APPS_SCRIPT_URL;
     } else {
-      state.students = INITIAL_STUDENTS.map(s => ({ ...s, attendedDates: [], lastBilledMonth: currentYM }));
+      state.students = INITIAL_STUDENTS.map(s => normalizeStudentRecord({ ...s, attendedDates: [], lastBilledMonth: currentYM }));
       state.transactions = [];
       state.deletedTxIds = [];
       state.users = JSON.parse(JSON.stringify(DEFAULT_USERS));
@@ -1310,13 +1359,7 @@
   function applyRemotePayload(data) {
     if (!data || !data.students) return;
     const rawList = Array.isArray(data.students) ? data.students : Object.values(data.students);
-    const cleanedStudents = rawList.filter(Boolean).map(s => ({
-      ...s,
-      attendedDates: Array.isArray(s.attendedDates) ? s.attendedDates : [],
-      isRetired: Boolean(s.isRetired),
-      lastPaidDate: typeof s.lastPaidDate === "string" ? s.lastPaidDate : "",
-      paidStatusTag: typeof s.paidStatusTag === "string" ? s.paidStatusTag : ""
-    }));
+    const cleanedStudents = rawList.filter(Boolean).map(normalizeStudentRecord);
     const remoteDeletedIds = Array.isArray(data.deletedTxIds) ? data.deletedTxIds.map(String) : [];
     const mergedDeletedIds = Array.from(new Set([...(state.deletedTxIds || []).map(String), ...remoteDeletedIds]));
     const rawTx = Array.isArray(data.transactions) ? data.transactions : (data.transactions ? Object.values(data.transactions) : []);
@@ -1362,8 +1405,15 @@
       const res = await fetch(endpoint);
       const remoteData = await res.json();
       if (remoteData && remoteData.students) {
+        const hadHaruBefore = Array.isArray(remoteData.students)
+          ? remoteData.students.some(s => s && Number(s.id) === 16 && s.photoUrl === HARU_PHOTO_URL)
+          : false;
         applyRemotePayload(remoteData);
         runAutoMonthlyBilling(getCurrentYearMonth());
+        if (!hadHaruBefore) {
+          const haru = state.students.find(s => Number(s.id) === 16);
+          if (haru) saveState(haru);
+        }
       } else {
         runAutoMonthlyBilling(getCurrentYearMonth());
         await pushFullStateToFirebase();
@@ -1472,7 +1522,7 @@
   function resetDemoData() {
     if (!confirm("รีเซ็ตข้อมูลเริ่มต้น 16 คน?")) return;
     localStorage.removeItem("ytkd_billing_v4");
-    state.students = INITIAL_STUDENTS.map(s => ({ ...s, attendedDates: [], lastBilledMonth: getCurrentYearMonth() }));
+    state.students = INITIAL_STUDENTS.map(s => normalizeStudentRecord({ ...s, attendedDates: [], lastBilledMonth: getCurrentYearMonth() }));
     state.transactions = [];
     state.deletedTxIds = [];
     saveState();
@@ -1539,13 +1589,16 @@
 
     return `
       <div onclick="openStudentModal(${s.id})" class="${cardClass} p-4 rounded-2xl shadow-sm border border-slate-200 cursor-pointer hover:shadow-md transition flex flex-col justify-between gap-2">
-        <div class="flex justify-between items-start gap-2">
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5">
-              <span class="text-xs text-slate-400 font-mono shrink-0">#${String(s.id).padStart(2, '0')}</span>
-              <h3 class="text-base font-bold text-slate-900 truncate">${s.name}</h3>
+        <div class="flex justify-between items-start gap-2.5">
+          <div class="flex items-start gap-2.5 min-w-0">
+            ${renderAvatar(s, "w-12 h-12")}
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs text-slate-400 font-mono shrink-0">#${String(s.id).padStart(2, '0')}</span>
+                <h3 class="text-base font-bold text-slate-900 truncate">${s.name}</h3>
+              </div>
+              <div class="mt-1">${roleBadge}</div>
             </div>
-            <div class="mt-1">${roleBadge}</div>
           </div>
           <div class="text-right shrink-0">
             ${statusBadge}
@@ -1628,9 +1681,12 @@
       return `
         <div class="${isChecked ? 'bg-emerald-50 border-emerald-400' : 'bg-white border-slate-200'} border-2 p-4 rounded-2xl shadow-sm flex flex-col justify-between gap-3">
           <div class="flex justify-between items-center gap-2">
-            <div class="min-w-0 truncate">
-              <span class="text-xs text-slate-400 font-mono">#${String(s.id).padStart(2, '0')}</span>
-              <span class="text-base font-bold text-slate-900 ml-1">${s.name}</span>
+            <div class="flex items-center gap-2.5 min-w-0 truncate">
+              ${renderAvatar(s, "w-10 h-10")}
+              <div class="min-w-0 truncate">
+                <span class="text-xs text-slate-400 font-mono">#${String(s.id).padStart(2, '0')}</span>
+                <span class="text-base font-bold text-slate-900 ml-1">${s.name}</span>
+              </div>
             </div>
             ${statusTag}
           </div>
@@ -1699,7 +1755,12 @@
 
       return `
         <tr onclick="openAttHistoryModal(${s.id})" class="${rowClass} cursor-pointer transition">
-          <td class="p-2.5 sm:p-3 font-bold whitespace-nowrap">#${String(s.id).padStart(2, '0')} ${s.name}</td>
+          <td class="p-2.5 sm:p-3 font-bold whitespace-nowrap">
+            <div class="flex items-center gap-2">
+              ${renderAvatar(s, "w-9 h-9")}
+              <span>#${String(s.id).padStart(2, '0')} ${s.name}</span>
+            </div>
+          </td>
           <td class="p-2.5 sm:p-3 text-xs whitespace-nowrap">${planText}</td>
           <td class="p-2.5 sm:p-3 whitespace-nowrap">${paymentCol}</td>
           <td class="p-2.5 sm:p-3 text-center font-bold whitespace-nowrap">${count}${target > 0 ? ' / ' + target : ''}</td>
@@ -1756,6 +1817,7 @@
     document.getElementById("att-clear-all-btn").classList.toggle("hidden", isParent);
     if (isAdmin()) syncPaidEditorControls("att", s);
 
+    document.getElementById("att-hist-avatar-wrap").innerHTML = renderAvatar(s, "w-10 h-10");
     document.getElementById("att-hist-title").textContent = `${s.name} — มาเรียน ${(s.attendedDates || []).length} ครั้ง`;
     document.getElementById("att-modal-plan").value = s.planType;
     const list = document.getElementById("att-hist-list");
@@ -1821,6 +1883,7 @@
       ? PAID_STATUS_LABELS[s.paidStatusTag].text
       : (s.lastPaidDate ? formatThaiDateShort(s.lastPaidDate) : "");
     const paidInfo = paidLabel ? ` | ชำระล่าสุด: ${paidLabel}` : "";
+    document.getElementById("modal-avatar-wrap").innerHTML = renderAvatar(s, "w-12 h-12");
     document.getElementById("modal-name").textContent = `#${String(s.id).padStart(2, '0')} ${s.name}`;
     document.getElementById("modal-sub").textContent = s.isRetired
       ? `สถานะ: กลุ่มที่ลาออก${paidInfo}`
@@ -1863,6 +1926,7 @@
 
     document.getElementById("modal-manual-bill").textContent = fee === 0 ? "ฟรี 0 บ." : `หักยอดตอนนี้ (-${fee.toLocaleString()} บ.)`;
 
+    document.getElementById("edit-photoUrl").value = s.photoUrl || "";
     document.getElementById("edit-planType").value = s.planType;
     document.getElementById("edit-normalFee").value = s.normalFee;
     document.getElementById("edit-athleteFee").value = s.athleteFee;
@@ -1946,6 +2010,11 @@
   function saveStudentEdit() {
     const s = state.students.find(x => x.id === selectedStudentId);
     if (!s) return;
+    const photoUrl = document.getElementById("edit-photoUrl").value.trim();
+    if (photoUrl && !/^https?:\/\//i.test(photoUrl)) {
+      return alert("กรุณาระบุลิงก์รูปที่ขึ้นต้นด้วย http:// หรือ https://");
+    }
+    s.photoUrl = photoUrl;
     s.planType = document.getElementById("edit-planType").value;
     s.normalFee = Number(document.getElementById("edit-normalFee").value);
     s.athleteFee = Number(document.getElementById("edit-athleteFee").value);
@@ -2023,6 +2092,10 @@
   function addNewStudent() {
     const name = document.getElementById("new-name").value.trim();
     if (!name) return alert("กรุณาใส่ชื่อ");
+    const photoUrl = document.getElementById("new-photoUrl").value.trim();
+    if (photoUrl && !/^https?:\/\//i.test(photoUrl)) {
+      return alert("กรุณาระบุลิงก์รูปที่ขึ้นต้นด้วย http:// หรือ https://");
+    }
     const planType = document.getElementById("new-planType").value;
     const normalFee = Number(document.getElementById("new-normalFee").value) || 0;
     const athleteFee = Number(document.getElementById("new-athleteFee").value) || 0;
@@ -2032,9 +2105,11 @@
 
     state.students.push({
       id: newId, name, planType, normalFee, athleteFee, isAthlete, isRetired: false,
-      balance: -initialFee, lastPaidDate: "", paidStatusTag: "", attendedDates: [], lastBilledMonth: getCurrentYearMonth()
+      balance: -initialFee, lastPaidDate: "", paidStatusTag: "", attendedDates: [],
+      lastBilledMonth: getCurrentYearMonth(), photoUrl
     });
     document.getElementById("new-name").value = "";
+    document.getElementById("new-photoUrl").value = "";
     saveState();
     renderAll();
     closeAddStudentModal();
