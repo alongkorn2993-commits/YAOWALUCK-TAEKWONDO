@@ -191,7 +191,7 @@
             🏅 กลุ่มนักกีฬา (<span id="count-athlete-group">0</span> คน)
           </h2>
         </div>
-        <div id="athleteGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        <div id="athleteGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-3"></div>
       </div>
 
       <div id="group-normal-wrap" class="mb-6">
@@ -200,7 +200,7 @@
             👤 กลุ่มนักเรียนธรรมดา / คอร์สรายครั้ง (<span id="count-normal-group">0</span> คน)
           </h2>
         </div>
-        <div id="normalGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        <div id="normalGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-3"></div>
       </div>
 
       <div id="group-retired-wrap">
@@ -209,7 +209,7 @@
             🚪 กลุ่มที่ลาออก (<span id="count-retired-group">0</span> คน)
           </h2>
         </div>
-        <div id="retiredGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        <div id="retiredGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-3"></div>
       </div>
     </section>
 
@@ -233,14 +233,14 @@
         <h3 class="text-xs font-bold text-purple-900 bg-purple-100 border border-purple-200 px-3 py-1.5 rounded-xl inline-block mb-2">
           🏅 กลุ่มนักกีฬา
         </h3>
-        <div id="attAthleteGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        <div id="attAthleteGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
       </div>
 
       <div>
         <h3 class="text-xs font-bold text-slate-800 bg-slate-200 border border-slate-300 px-3 py-1.5 rounded-xl inline-block mb-2">
           👤 กลุ่มนักเรียนธรรมดา / รายคอร์ส
         </h3>
-        <div id="attNormalGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        <div id="attNormalGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
       </div>
     </section>
 
@@ -259,7 +259,7 @@
       </div>
 
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto nav-scroll">
-        <table class="w-full text-left text-xs sm:text-sm min-w-[760px]">
+        <table class="w-full text-left text-xs sm:text-sm min-w-[780px]">
           <thead class="bg-slate-100 text-slate-700 border-b">
             <tr>
               <th class="p-2.5 sm:p-3">นักเรียน</th>
@@ -812,19 +812,19 @@
     return /^https?:\/\//i.test(raw) ? raw : "";
   }
 
-  function renderAvatar(student, sizeClass = "w-20 h-24 rounded-2xl") {
+  function renderAvatar(student, sizeClass = "w-28 h-36 rounded-2xl") {
     const safeName = (student && student.name ? student.name : "?").trim();
     const initial = safeName.slice(0, 1);
     const src = getSafeImageUrl(student);
     if (!src) {
-      return `<div class="${sizeClass} bg-slate-200 text-slate-700 font-bold flex items-center justify-center shrink-0 text-lg">🥋</div>`;
+      return `<div class="${sizeClass} bg-slate-200 text-slate-700 font-bold flex items-center justify-center shrink-0 text-2xl">🥋</div>`;
     }
     const escapedSrc = src.replace(/"/g, "&quot;");
     const escapedName = safeName.replace(/"/g, "&quot;");
     return `
       <img src="${escapedSrc}" alt="${escapedName}"
         class="${sizeClass} object-cover object-top border border-slate-300 shrink-0 bg-slate-100 shadow-sm"
-        onerror="this.outerHTML='<div class=\\'${sizeClass} bg-slate-200 text-slate-700 font-bold flex items-center justify-center shrink-0 text-sm\\'>${initial}</div>'">
+        onerror="this.outerHTML='<div class=\\'${sizeClass} bg-slate-200 text-slate-700 font-bold flex items-center justify-center shrink-0 text-base\\'>${initial}</div>'">
     `;
   }
 
@@ -1580,29 +1580,29 @@
     }
 
     const roleBadge = s.isRetired
-      ? `<span class="text-[11px] bg-red-900/10 text-red-900 px-2 py-0.5 rounded-md font-bold">🚪 พ้นสภาพนักเรียน</span>`
+      ? `<span class="text-[11px] bg-red-900/10 text-red-900 px-2 py-0.5 rounded-md font-bold inline-block">🚪 พ้นสภาพนักเรียน</span>`
       : COURSE_CONFIG[s.planType]
-        ? `<span class="text-[11px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-md font-medium">🎟️ ${COURSE_CONFIG[s.planType].short}</span>`
+        ? `<span class="text-[11px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-md font-medium inline-block">🎟️ ${COURSE_CONFIG[s.planType].short}</span>`
         : s.isAthlete
-          ? `<span class="text-[11px] bg-purple-100 text-purple-800 px-2 py-0.5 rounded-md font-bold">🏅 นักกีฬา (${s.normalFee}+${s.athleteFee}=${fee.toLocaleString()} บ.)</span>`
-          : `<span class="text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">ปกติ (${fee.toLocaleString()} บ./เดือน)</span>`;
+          ? `<span class="text-[11px] bg-purple-100 text-purple-800 px-2 py-0.5 rounded-md font-bold inline-block">🏅 นักกีฬา (${s.normalFee}+${s.athleteFee}=${fee.toLocaleString()} บ.)</span>`
+          : `<span class="text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md inline-block">ปกติ (${fee.toLocaleString()} บ./เดือน)</span>`;
 
     return `
       <div onclick="openStudentModal(${s.id})" class="${cardClass} p-4 rounded-2xl shadow-sm border border-slate-200 cursor-pointer hover:shadow-md transition flex flex-col justify-between gap-2">
         <div class="flex justify-between items-start gap-3">
-          <div class="flex items-start gap-3 min-w-0">
-            ${renderAvatar(s, "w-20 h-24 rounded-2xl")}
+          <div class="flex items-start gap-3.5 min-w-0">
+            ${renderAvatar(s, "w-28 h-36 rounded-2xl")}
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
                 <span class="text-xs text-slate-400 font-mono shrink-0">#${String(s.id).padStart(2, '0')}</span>
-                <h3 class="text-base font-bold text-slate-900 truncate">${s.name}</h3>
+                <h3 class="text-lg font-bold text-slate-900 truncate">${s.name}</h3>
               </div>
-              <div class="mt-1.5">${roleBadge}</div>
+              <div class="mt-2">${roleBadge}</div>
             </div>
           </div>
           <div class="text-right shrink-0">
             ${statusBadge}
-            <div class="text-lg mt-1">${balanceText}</div>
+            <div class="text-xl mt-1.5">${balanceText}</div>
           </div>
         </div>
       </div>
@@ -1680,12 +1680,12 @@
 
       return `
         <div class="${isChecked ? 'bg-emerald-50 border-emerald-400' : 'bg-white border-slate-200'} border-2 p-4 rounded-2xl shadow-sm flex flex-col justify-between gap-3">
-          <div class="flex justify-between items-center gap-3">
-            <div class="flex items-center gap-3 min-w-0 truncate">
-              ${renderAvatar(s, "w-16 h-20 rounded-2xl")}
+          <div class="flex justify-between items-start gap-3">
+            <div class="flex items-center gap-3.5 min-w-0 truncate">
+              ${renderAvatar(s, "w-24 h-32 rounded-2xl")}
               <div class="min-w-0 truncate">
                 <span class="text-xs text-slate-400 font-mono">#${String(s.id).padStart(2, '0')}</span>
-                <div class="text-base font-bold text-slate-900 truncate">${s.name}</div>
+                <div class="text-lg font-bold text-slate-900 truncate">${s.name}</div>
               </div>
             </div>
             ${statusTag}
@@ -1756,8 +1756,8 @@
       return `
         <tr onclick="openAttHistoryModal(${s.id})" class="${rowClass} cursor-pointer transition">
           <td class="p-2.5 sm:p-3 font-bold whitespace-nowrap">
-            <div class="flex items-center gap-2.5">
-              ${renderAvatar(s, "w-12 h-14 rounded-xl")}
+            <div class="flex items-center gap-3">
+              ${renderAvatar(s, "w-16 h-20 rounded-xl")}
               <span>#${String(s.id).padStart(2, '0')} ${s.name}</span>
             </div>
           </td>
@@ -1817,7 +1817,7 @@
     document.getElementById("att-clear-all-btn").classList.toggle("hidden", isParent);
     if (isAdmin()) syncPaidEditorControls("att", s);
 
-    document.getElementById("att-hist-avatar-wrap").innerHTML = renderAvatar(s, "w-16 h-20 rounded-2xl");
+    document.getElementById("att-hist-avatar-wrap").innerHTML = renderAvatar(s, "w-20 h-28 rounded-2xl");
     document.getElementById("att-hist-title").textContent = `${s.name} — มาเรียน ${(s.attendedDates || []).length} ครั้ง`;
     document.getElementById("att-modal-plan").value = s.planType;
     const list = document.getElementById("att-hist-list");
@@ -1883,7 +1883,7 @@
       ? PAID_STATUS_LABELS[s.paidStatusTag].text
       : (s.lastPaidDate ? formatThaiDateShort(s.lastPaidDate) : "");
     const paidInfo = paidLabel ? ` | ชำระล่าสุด: ${paidLabel}` : "";
-    document.getElementById("modal-avatar-wrap").innerHTML = renderAvatar(s, "w-20 h-24 rounded-2xl");
+    document.getElementById("modal-avatar-wrap").innerHTML = renderAvatar(s, "w-28 h-36 rounded-2xl");
     document.getElementById("modal-name").textContent = `#${String(s.id).padStart(2, '0')} ${s.name}`;
     document.getElementById("modal-sub").textContent = s.isRetired
       ? `สถานะ: กลุ่มที่ลาออก${paidInfo}`
