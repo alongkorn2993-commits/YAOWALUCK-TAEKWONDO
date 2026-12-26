@@ -812,19 +812,19 @@
     return /^https?:\/\//i.test(raw) ? raw : "";
   }
 
-  function renderAvatar(student, sizeClass = "w-11 h-11") {
+  function renderAvatar(student, sizeClass = "w-20 h-24 rounded-2xl") {
     const safeName = (student && student.name ? student.name : "?").trim();
     const initial = safeName.slice(0, 1);
     const src = getSafeImageUrl(student);
     if (!src) {
-      return `<div class="${sizeClass} rounded-full bg-slate-200 text-slate-700 font-bold flex items-center justify-center shrink-0 text-sm">🥋</div>`;
+      return `<div class="${sizeClass} bg-slate-200 text-slate-700 font-bold flex items-center justify-center shrink-0 text-lg">🥋</div>`;
     }
     const escapedSrc = src.replace(/"/g, "&quot;");
     const escapedName = safeName.replace(/"/g, "&quot;");
     return `
       <img src="${escapedSrc}" alt="${escapedName}"
-        class="${sizeClass} rounded-full object-cover border border-slate-300 shrink-0 bg-slate-100 shadow-xs"
-        onerror="this.outerHTML='<div class=\\'${sizeClass} rounded-full bg-slate-200 text-slate-700 font-bold flex items-center justify-center shrink-0 text-xs\\'>${initial}</div>'">
+        class="${sizeClass} object-cover object-top border border-slate-300 shrink-0 bg-slate-100 shadow-sm"
+        onerror="this.outerHTML='<div class=\\'${sizeClass} bg-slate-200 text-slate-700 font-bold flex items-center justify-center shrink-0 text-sm\\'>${initial}</div>'">
     `;
   }
 
@@ -1154,7 +1154,7 @@
     document.getElementById("pinSkipChangeBtn").classList.add("hidden");
     document.getElementById("pinModalBadge").textContent = "🔐 เข้าสู่ระบบเจ้าหน้าที่";
     document.getElementById("pinModalTitle").textContent = "ลงชื่อเข้าใช้งาน";
-    document.getElementById("pinModalSubtitle").textContent = "เลือกชื่อผู้ใช้และกดรหัส PIN 6 หลัก";
+    document.getElementById("pinModalSubtitle").textContent = "เลือกบัญชีและกดรหัส PIN 6 หลัก";
     document.getElementById("pinErrorMsg").textContent = "";
     updatePinDots();
     document.getElementById("pinAuthModal").classList.remove("hidden");
@@ -1589,15 +1589,15 @@
 
     return `
       <div onclick="openStudentModal(${s.id})" class="${cardClass} p-4 rounded-2xl shadow-sm border border-slate-200 cursor-pointer hover:shadow-md transition flex flex-col justify-between gap-2">
-        <div class="flex justify-between items-start gap-2.5">
-          <div class="flex items-start gap-2.5 min-w-0">
-            ${renderAvatar(s, "w-12 h-12")}
+        <div class="flex justify-between items-start gap-3">
+          <div class="flex items-start gap-3 min-w-0">
+            ${renderAvatar(s, "w-20 h-24 rounded-2xl")}
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
                 <span class="text-xs text-slate-400 font-mono shrink-0">#${String(s.id).padStart(2, '0')}</span>
                 <h3 class="text-base font-bold text-slate-900 truncate">${s.name}</h3>
               </div>
-              <div class="mt-1">${roleBadge}</div>
+              <div class="mt-1.5">${roleBadge}</div>
             </div>
           </div>
           <div class="text-right shrink-0">
@@ -1680,12 +1680,12 @@
 
       return `
         <div class="${isChecked ? 'bg-emerald-50 border-emerald-400' : 'bg-white border-slate-200'} border-2 p-4 rounded-2xl shadow-sm flex flex-col justify-between gap-3">
-          <div class="flex justify-between items-center gap-2">
-            <div class="flex items-center gap-2.5 min-w-0 truncate">
-              ${renderAvatar(s, "w-10 h-10")}
+          <div class="flex justify-between items-center gap-3">
+            <div class="flex items-center gap-3 min-w-0 truncate">
+              ${renderAvatar(s, "w-16 h-20 rounded-2xl")}
               <div class="min-w-0 truncate">
                 <span class="text-xs text-slate-400 font-mono">#${String(s.id).padStart(2, '0')}</span>
-                <span class="text-base font-bold text-slate-900 ml-1">${s.name}</span>
+                <div class="text-base font-bold text-slate-900 truncate">${s.name}</div>
               </div>
             </div>
             ${statusTag}
@@ -1756,8 +1756,8 @@
       return `
         <tr onclick="openAttHistoryModal(${s.id})" class="${rowClass} cursor-pointer transition">
           <td class="p-2.5 sm:p-3 font-bold whitespace-nowrap">
-            <div class="flex items-center gap-2">
-              ${renderAvatar(s, "w-9 h-9")}
+            <div class="flex items-center gap-2.5">
+              ${renderAvatar(s, "w-12 h-14 rounded-xl")}
               <span>#${String(s.id).padStart(2, '0')} ${s.name}</span>
             </div>
           </td>
@@ -1817,7 +1817,7 @@
     document.getElementById("att-clear-all-btn").classList.toggle("hidden", isParent);
     if (isAdmin()) syncPaidEditorControls("att", s);
 
-    document.getElementById("att-hist-avatar-wrap").innerHTML = renderAvatar(s, "w-10 h-10");
+    document.getElementById("att-hist-avatar-wrap").innerHTML = renderAvatar(s, "w-16 h-20 rounded-2xl");
     document.getElementById("att-hist-title").textContent = `${s.name} — มาเรียน ${(s.attendedDates || []).length} ครั้ง`;
     document.getElementById("att-modal-plan").value = s.planType;
     const list = document.getElementById("att-hist-list");
@@ -1883,7 +1883,7 @@
       ? PAID_STATUS_LABELS[s.paidStatusTag].text
       : (s.lastPaidDate ? formatThaiDateShort(s.lastPaidDate) : "");
     const paidInfo = paidLabel ? ` | ชำระล่าสุด: ${paidLabel}` : "";
-    document.getElementById("modal-avatar-wrap").innerHTML = renderAvatar(s, "w-12 h-12");
+    document.getElementById("modal-avatar-wrap").innerHTML = renderAvatar(s, "w-20 h-24 rounded-2xl");
     document.getElementById("modal-name").textContent = `#${String(s.id).padStart(2, '0')} ${s.name}`;
     document.getElementById("modal-sub").textContent = s.isRetired
       ? `สถานะ: กลุ่มที่ลาออก${paidInfo}`
