@@ -259,7 +259,7 @@
       </div>
 
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto nav-scroll">
-        <table class="w-full text-left text-xs sm:text-sm min-w-[780px]">
+        <table class="w-full text-left text-xs sm:text-sm min-w-[840px]">
           <thead class="bg-slate-100 text-slate-700 border-b">
             <tr>
               <th class="p-2.5 sm:p-3">นักเรียน</th>
@@ -1756,8 +1756,8 @@
       return `
         <tr onclick="openAttHistoryModal(${s.id})" class="${rowClass} cursor-pointer transition">
           <td class="p-2.5 sm:p-3 font-bold whitespace-nowrap">
-            <div class="flex items-center gap-3">
-              ${renderAvatar(s, "w-16 h-20 rounded-xl")}
+            <div class="flex items-center gap-3.5">
+              ${renderAvatar(s, "w-28 h-36 rounded-2xl")}
               <span>#${String(s.id).padStart(2, '0')} ${s.name}</span>
             </div>
           </td>
