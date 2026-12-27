@@ -583,9 +583,18 @@
       <details id="modal-edit-details" class="text-xs border-t pt-2">
         <summary class="cursor-pointer text-slate-700 font-bold">✏️ แก้ไขเรทค่าเรียน / รูปแบบคอร์ส / รูปโปรไฟล์</summary>
         <div class="mt-2 space-y-2 bg-slate-50 p-3 rounded-xl">
-          <div>
-            <label class="block mb-1">URL รูปโปรไฟล์นักเรียน</label>
-            <input type="url" id="edit-photoUrl" placeholder="https://i.ibb.co/..." class="w-full border rounded-lg px-2 py-1.5 bg-white">
+          <div class="space-y-1.5 bg-white p-2.5 rounded-xl border border-slate-200">
+            <label class="block font-semibold text-slate-700">📸 รูปโปรไฟล์นักเรียน (อัปโหลดตรงจากเครื่อง)</label>
+            <input type="file" id="edit-photoFile" accept="image/*" onchange="handleStudentPhotoFileUpload(this, 'edit')" class="w-full text-xs file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-white hover:file:bg-slate-700 cursor-pointer">
+            <div class="flex items-center justify-between gap-2">
+              <span id="edit-photo-status" class="text-[11px] text-emerald-700 font-medium"></span>
+              <button type="button" onclick="clearStudentPhotoInput('edit')" class="text-[11px] text-rose-600 hover:underline">ลบรูปออก</button>
+            </div>
+            <img id="edit-photo-preview" src="" alt="Preview" class="hidden w-20 h-28 object-cover object-top rounded-xl border border-slate-300 mt-1">
+            <details class="pt-1">
+              <summary class="cursor-pointer text-[11px] text-slate-400">หรือวางลิงก์ URL รูปภาพ (ถ้ามี)</summary>
+              <input type="text" id="edit-photoUrl" placeholder="https://... หรือข้อมูลรูปที่อัปโหลด" class="w-full border rounded-lg px-2 py-1.5 bg-slate-50 mt-1 text-xs">
+            </details>
           </div>
           <div>
             <label class="block mb-1">รูปแบบการเรียน</label>
@@ -691,9 +700,18 @@
         <label class="block font-medium mb-1">ชื่อเล่นนักเรียน</label>
         <input type="text" id="new-name" placeholder="เช่น น้องวิน" class="w-full border rounded-xl px-3 py-2">
       </div>
-      <div>
-        <label class="block font-medium mb-1">URL รูปโปรไฟล์นักเรียน (ไม่บังคับ)</label>
-        <input type="url" id="new-photoUrl" placeholder="https://i.ibb.co/..." class="w-full border rounded-xl px-3 py-2">
+      <div class="space-y-1.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+        <label class="block font-medium">📸 รูปโปรไฟล์นักเรียน (เลือกจากอัลบั้มได้เลย)</label>
+        <input type="file" id="new-photoFile" accept="image/*" onchange="handleStudentPhotoFileUpload(this, 'new')" class="w-full text-xs file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-white hover:file:bg-slate-700 cursor-pointer">
+        <div class="flex items-center justify-between gap-2">
+          <span id="new-photo-status" class="text-[11px] text-emerald-700 font-medium"></span>
+          <button type="button" onclick="clearStudentPhotoInput('new')" class="text-[11px] text-rose-600 hover:underline">ล้างรูป</button>
+        </div>
+        <img id="new-photo-preview" src="" alt="Preview" class="hidden w-20 h-28 object-cover object-top rounded-xl border border-slate-300 mt-1">
+        <details class="pt-1">
+          <summary class="cursor-pointer text-[11px] text-slate-400">หรือวางลิงก์ URL รูปภาพ (ไม่บังคับ)</summary>
+          <input type="text" id="new-photoUrl" placeholder="https://..." class="w-full border rounded-xl px-3 py-1.5 bg-white mt-1 text-xs">
+        </details>
       </div>
       <div>
         <label class="block font-medium mb-1">ประเภทคอร์ส</label>
@@ -809,7 +827,76 @@
   function getSafeImageUrl(student) {
     const raw = (student && (student.photoDirectUrl || student.photoUrl) ? (student.photoDirectUrl || student.photoUrl) : "").trim();
     if (!raw || /^https?:\/\/ibb\.co\/[^/]+$/i.test(raw)) return "";
+    if (/^data:image\//i.test(raw)) return raw;
     return /^https?:\/\//i.test(raw) ? raw : "";
+  }
+
+  function compressImageFileToBase64(file, maxWidth = 360, maxHeight = 480, quality = 0.78) {
+    return new Promise((resolve, reject) => {
+      if (!file || !file.type.startsWith("image/")) {
+        return reject(new Error("กรุณาเลือกไฟล์รูปภาพเท่านั้น"));
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width;
+          let h = img.height;
+          if (w > maxWidth || h > maxHeight) {
+            const ratio = Math.min(maxWidth / w, maxHeight / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL("image/jpeg", quality);
+          resolve(dataUrl);
+        };
+        img.onerror = () => reject(new Error("ไม่สามารถอ่านไฟล์รูปภาพได้"));
+        img.src = e.target.result;
+      };
+      reader.onerror = () => reject(new Error("เกิดข้อผิดพลาดในการโหลดไฟล์"));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function handleStudentPhotoFileUpload(inputEl, mode) {
+    const file = inputEl.files && inputEl.files[0];
+    if (!file) return;
+    const statusEl = document.getElementById(mode === "edit" ? "edit-photo-status" : "new-photo-status");
+    const previewEl = document.getElementById(mode === "edit" ? "edit-photo-preview" : "new-photo-preview");
+    const urlInput = document.getElementById(mode === "edit" ? "edit-photoUrl" : "new-photoUrl");
+    try {
+      if (statusEl) statusEl.textContent = "⏳ กำลังย่อและบีบอัดรูป...";
+      const base64 = await compressImageFileToBase64(file, 360, 480, 0.78);
+      urlInput.value = base64;
+      const kb = Math.round((base64.length * 3) / 4 / 1024);
+      if (statusEl) statusEl.textContent = `✅ พร้อมบันทึก (${kb} KB)`;
+      if (previewEl) {
+        previewEl.src = base64;
+        previewEl.classList.remove("hidden");
+      }
+    } catch (err) {
+      if (statusEl) statusEl.textContent = "❌ " + err.message;
+      alert(err.message);
+    }
+  }
+
+  function clearStudentPhotoInput(mode) {
+    const urlInput = document.getElementById(mode === "edit" ? "edit-photoUrl" : "new-photoUrl");
+    const fileInput = document.getElementById(mode === "edit" ? "edit-photoFile" : "new-photoFile");
+    const statusEl = document.getElementById(mode === "edit" ? "edit-photo-status" : "new-photo-status");
+    const previewEl = document.getElementById(mode === "edit" ? "edit-photo-preview" : "new-photo-preview");
+    if (urlInput) urlInput.value = "";
+    if (fileInput) fileInput.value = "";
+    if (statusEl) statusEl.textContent = "";
+    if (previewEl) {
+      previewEl.src = "";
+      previewEl.classList.add("hidden");
+    }
   }
 
   function renderAvatar(student, sizeClass = "w-28 h-36 rounded-2xl") {
@@ -1927,6 +2014,22 @@
     document.getElementById("modal-manual-bill").textContent = fee === 0 ? "ฟรี 0 บ." : `หักยอดตอนนี้ (-${fee.toLocaleString()} บ.)`;
 
     document.getElementById("edit-photoUrl").value = s.photoUrl || "";
+    const editFileEl = document.getElementById("edit-photoFile");
+    if (editFileEl) editFileEl.value = "";
+    const editStatusEl = document.getElementById("edit-photo-status");
+    if (editStatusEl) editStatusEl.textContent = s.photoUrl ? (s.photoUrl.startsWith("data:image/") ? "ใช้รูปที่อัปโหลดในระบบอยู่" : "ใช้ลิงก์รูปภาพอยู่") : "";
+    const editPreviewEl = document.getElementById("edit-photo-preview");
+    if (editPreviewEl) {
+      const safeSrc = getSafeImageUrl(s);
+      if (safeSrc) {
+        editPreviewEl.src = safeSrc;
+        editPreviewEl.classList.remove("hidden");
+      } else {
+        editPreviewEl.src = "";
+        editPreviewEl.classList.add("hidden");
+      }
+    }
+
     document.getElementById("edit-planType").value = s.planType;
     document.getElementById("edit-normalFee").value = s.normalFee;
     document.getElementById("edit-athleteFee").value = s.athleteFee;
@@ -2011,8 +2114,8 @@
     const s = state.students.find(x => x.id === selectedStudentId);
     if (!s) return;
     const photoUrl = document.getElementById("edit-photoUrl").value.trim();
-    if (photoUrl && !/^https?:\/\//i.test(photoUrl)) {
-      return alert("กรุณาระบุลิงก์รูปที่ขึ้นต้นด้วย http:// หรือ https://");
+    if (photoUrl && !/^(https?:\/\/|data:image\/)/i.test(photoUrl)) {
+      return alert("กรุณาเลือกไฟล์รูปภาพ หรือระบุลิงก์รูปที่ขึ้นต้นด้วย http:// หรือ https://");
     }
     s.photoUrl = photoUrl;
     s.planType = document.getElementById("edit-planType").value;
@@ -2082,6 +2185,7 @@
 
   function openAddStudentModal() {
     if (!canAccessTab("students")) return;
+    clearStudentPhotoInput("new");
     document.getElementById("addModal").classList.remove("hidden");
   }
   function closeAddStudentModal() { document.getElementById("addModal").classList.add("hidden"); }
@@ -2093,8 +2197,8 @@
     const name = document.getElementById("new-name").value.trim();
     if (!name) return alert("กรุณาใส่ชื่อ");
     const photoUrl = document.getElementById("new-photoUrl").value.trim();
-    if (photoUrl && !/^https?:\/\//i.test(photoUrl)) {
-      return alert("กรุณาระบุลิงก์รูปที่ขึ้นต้นด้วย http:// หรือ https://");
+    if (photoUrl && !/^(https?:\/\/|data:image\/)/i.test(photoUrl)) {
+      return alert("กรุณาเลือกไฟล์รูปภาพ หรือระบุลิงก์รูปที่ขึ้นต้นด้วย http:// หรือ https://");
     }
     const planType = document.getElementById("new-planType").value;
     const normalFee = Number(document.getElementById("new-normalFee").value) || 0;
@@ -2109,7 +2213,7 @@
       lastBilledMonth: getCurrentYearMonth(), photoUrl
     });
     document.getElementById("new-name").value = "";
-    document.getElementById("new-photoUrl").value = "";
+    clearStudentPhotoInput("new");
     saveState();
     renderAll();
     closeAddStudentModal();
