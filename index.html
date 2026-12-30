@@ -18,12 +18,12 @@
     body {
       padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
     }
-    input[type="date"], select, input[type="text"], input[type="number"], input[type="url"], textarea {
+    input[type="date"], select, input[type="text"], input[type="number"], input[type="url"] {
       max-width: 100%;
       font-size: 16px;
     }
     @media (min-width: 768px) {
-      input[type="date"], select, input[type="text"], input[type="number"], input[type="url"], textarea {
+      input[type="date"], select, input[type="text"], input[type="number"], input[type="url"] {
         font-size: 14px;
       }
     }
@@ -95,15 +95,6 @@
     </div>
   </div>
 
-  <!-- Lightbox Image Viewer Modal -->
-  <div id="imageLightboxModal" onclick="closeImageLightbox()" class="fixed inset-0 bg-black/90 z-[130] hidden flex items-center justify-center p-3 sm:p-6">
-    <button type="button" onclick="closeImageLightbox()" class="fixed top-4 right-4 bg-white/20 hover:bg-white/30 text-white rounded-full w-10 h-10 flex items-center justify-center text-xl font-bold z-10">✕</button>
-    <div onclick="event.stopPropagation()" class="max-w-4xl w-full flex flex-col items-center">
-      <img id="lightboxImg" src="" alt="Preview" class="max-h-[82vh] w-auto object-contain rounded-2xl shadow-2xl border border-white/20">
-      <p id="lightboxCaption" class="text-white text-sm font-medium mt-3 text-center"></p>
-    </div>
-  </div>
-
   <!-- Top Header -->
   <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md" style="padding-top: env(safe-area-inset-top);">
     <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2">
@@ -130,13 +121,35 @@
       </div>
     </div>
 
-    <!-- Navigation Tabs (Dynamically ordered & filtered per role) -->
-    <nav id="mainNav" class="bg-slate-800 px-3 sm:px-4 py-2 flex gap-1.5 sm:gap-2 overflow-x-auto nav-scroll text-xs sm:text-sm"></nav>
+    <!-- Navigation Tabs -->
+    <nav class="bg-slate-800 px-3 sm:px-4 py-2 flex gap-1.5 sm:gap-2 overflow-x-auto nav-scroll text-xs sm:text-sm">
+      <button onclick="switchTab('students')" id="tab-students" class="text-slate-300 hover:bg-slate-700 px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0 flex items-center gap-1">
+        <span id="lock-students">🔒</span> 👥 บัญชีนักเรียน (<span id="count-students">16</span>)
+      </button>
+      <button onclick="switchTab('attendance')" id="tab-attendance" class="text-slate-300 hover:bg-slate-700 px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0 flex items-center gap-1">
+        <span id="lock-attendance">🔒</span> 📋 เช็ครายชื่อคนมาเรียน
+      </button>
+      <button onclick="switchTab('att-summary')" id="tab-att-summary" class="tab-active px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0 flex items-center gap-1">
+        <span id="lock-att-summary" class="hidden">🔒</span> 🗓️ ตารางสรุปมาเรียน
+      </button>
+      <button onclick="switchTab('quickpay')" id="tab-quickpay" class="text-slate-300 hover:bg-slate-700 px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0 flex items-center gap-1">
+        <span id="lock-quickpay">🔒</span> 🥊 Private & รายรับ
+      </button>
+      <button onclick="switchTab('expenses')" id="tab-expenses" class="text-slate-300 hover:bg-slate-700 px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0 flex items-center gap-1">
+        <span id="lock-expenses">🔒</span> 💸 รายจ่ายยิม
+      </button>
+      <button onclick="switchTab('summary')" id="tab-summary" class="text-slate-300 hover:bg-slate-700 px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0 flex items-center gap-1">
+        <span id="lock-summary">🔒</span> 📊 สรุปบัญชี
+      </button>
+      <button onclick="switchTab('settings')" id="tab-settings" class="text-slate-300 hover:bg-slate-700 px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0 flex items-center gap-1">
+        <span id="lock-settings">🔒</span> ⚙️ ตั้งค่า
+      </button>
+    </nav>
   </header>
 
   <main class="max-w-6xl mx-auto px-3 sm:px-4 pt-4">
 
-    <!-- TAB: STUDENTS -->
+    <!-- TAB 1: STUDENTS -->
     <section id="view-students" class="hidden">
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 mb-4 text-xs">
         <div class="bg-emerald-50 border border-emerald-200 p-2.5 rounded-xl flex justify-between items-center gap-1">
@@ -200,11 +213,11 @@
       </div>
     </section>
 
-    <!-- TAB: EASY CHECK-IN ONLY -->
+    <!-- TAB 2: EASY CHECK-IN ONLY -->
     <section id="view-attendance" class="hidden space-y-4">
       <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
-          <h2 class="text-base font-bold">📋 เช็คชื่อคนมาเรียน</h2>
+          <h2 class="text-base font-bold">📋 เช็ครายชื่อคนมาเรียน</h2>
           <p class="text-xs text-slate-500">เลือกวันที่แล้วกดเช็คชื่อได้เลย ดูจำนวนครั้งและวันที่ทั้งหมดได้ที่ "🗓️ ตารางสรุปมาเรียน"</p>
         </div>
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
@@ -231,7 +244,7 @@
       </div>
     </section>
 
-    <!-- TAB: ATTENDANCE SUMMARY TABLE -->
+    <!-- TAB 3: ATTENDANCE SUMMARY TABLE -->
     <section id="view-att-summary" class="space-y-4">
       <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-2">
         <div>
@@ -262,214 +275,7 @@
       </div>
     </section>
 
-    <!-- TAB: CLASS SCHEDULE (NEW) -->
-    <section id="view-schedule" class="hidden space-y-4">
-      <!-- Admin/Exec Upload & Edit Controls -->
-      <div id="schedule-admin-panel" class="hidden bg-white p-4 sm:p-5 rounded-2xl border-2 border-indigo-200 shadow-sm space-y-4 text-sm">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-base font-bold text-indigo-950">🛡️ จัดการตารางเรียน & ปฏิทินประจำเดือน</h2>
-            <p class="text-xs text-slate-500">อัปโหลดรูปปฏิทินตารางเรียนประจำเดือน และแก้ไขประกาศวันหยุด/หมายเหตุ</p>
-          </div>
-          <span id="schedule-upload-status" class="text-xs font-bold text-emerald-700"></span>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
-            <label class="block text-xs font-bold text-slate-700">1. อัปโหลดรูปตารางเรียนประจำเดือน</label>
-            <input type="file" id="schedulePhotoInput" accept="image/*" onchange="handleScheduleImageUpload(this)" class="w-full text-xs file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700 cursor-pointer">
-            <div class="flex items-center justify-between pt-1">
-              <span class="text-[11px] text-slate-500">แนะนำแนวนอน อ่านง่าย</span>
-              <button type="button" onclick="removeScheduleImage()" class="text-[11px] text-rose-600 hover:underline font-medium">ลบรูปตารางออก</button>
-            </div>
-          </div>
-
-          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
-            <label class="block text-xs font-bold text-slate-700">2. ชื่อเดือน / หัวข้อตาราง</label>
-            <input type="text" id="scheduleMonthTitleInput" placeholder="เช่น ปฏิทินรอบเรียน และรอบซ้อมนักกีฬา" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-xs">
-            <label class="block text-xs font-bold text-slate-700 pt-1">3. ประกาศวันหยุด / ชดเชย (แสดงด้านล่างตาราง)</label>
-            <textarea id="scheduleNoticeInput" rows="2" placeholder="เช่น แจ้งหยุดวันที่ 25-30 มีนาคม 2569 นักเรียนที่มีรอบเรียนสามารถมาชดเชยได้..." class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-xs"></textarea>
-            <button type="button" onclick="saveScheduleTextSettings()" class="w-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold py-2 rounded-lg">
-              💾 บันทึกข้อความตารางเรียน
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Public / Parent View of Schedule -->
-      <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
-          <div>
-            <h2 id="schedulePublicTitle" class="text-base sm:text-lg font-bold text-slate-900">📅 ปฏิทินรอบเรียน และรอบซ้อมนักกีฬา</h2>
-            <p class="text-xs text-slate-500">YAOWALUCK TAEKWONDO • ตรวจสอบวัน-เวลาเรียนและวันหยุดประจำเดือน</p>
-          </div>
-          <span class="text-xs bg-emerald-100 text-emerald-900 font-bold px-3 py-1 rounded-full">เปิดสอนพุธ - อาทิตย์</span>
-        </div>
-
-        <!-- Uploaded Monthly Calendar Image -->
-        <div id="scheduleImageCard" class="hidden">
-          <div class="relative group rounded-2xl overflow-hidden border border-slate-300 bg-slate-50 shadow-sm">
-            <img id="schedulePublicImg" src="" alt="ตารางเรียนประจำเดือน" onclick="openImageLightbox(this.src, document.getElementById('schedulePublicTitle').textContent)" class="w-full max-h-[540px] object-contain mx-auto cursor-zoom-in">
-            <button type="button" onclick="openImageLightbox(document.getElementById('schedulePublicImg').src, document.getElementById('schedulePublicTitle').textContent)" class="absolute bottom-3 right-3 bg-slate-900/80 hover:bg-slate-900 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow backdrop-blur-sm">
-              🔍 กดขยายภาพเต็มจอ
-            </button>
-          </div>
-        </div>
-
-        <!-- Clean Structured Timetable -->
-        <div>
-          <h3 class="text-sm font-bold text-slate-800 mb-2.5">⏰ ตารางเวลาเรียนประจำสัปดาห์</h3>
-          <div class="overflow-x-auto nav-scroll rounded-2xl border border-slate-200">
-            <table class="w-full text-left text-xs sm:text-sm min-w-[540px]">
-              <thead class="bg-slate-900 text-white">
-                <tr>
-                  <th class="p-3">วันเรียน</th>
-                  <th class="p-3">รอบเวลาเรียน</th>
-                  <th class="p-3">ประเภทคลาส</th>
-                  <th class="p-3 text-center">สถานะ</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-200 bg-white">
-                <tr class="bg-slate-50/60">
-                  <td class="p-3 font-bold text-slate-400">วันจันทร์ - วันอังคาร</td>
-                  <td class="p-3 text-slate-400">—</td>
-                  <td class="p-3 text-slate-400">ยิมปิดทำการ (พักประจำสัปดาห์)</td>
-                  <td class="p-3 text-center"><span class="bg-slate-200 text-slate-600 text-[11px] font-bold px-2.5 py-1 rounded-full">ปิดทำการ</span></td>
-                </tr>
-                <tr class="hover:bg-orange-50/50">
-                  <td class="p-3 font-bold text-slate-900">วันพุธ • พฤหัสบดี • ศุกร์</td>
-                  <td class="p-3 font-extrabold text-orange-700">17.30 – 18.50 น.</td>
-                  <td class="p-3">รอบเย็น (พื้นฐาน / สายสี / รอบซ้อมนักกีฬา)</td>
-                  <td class="p-3 text-center"><span class="bg-orange-100 text-orange-800 text-[11px] font-bold px-2.5 py-1 rounded-full">เปิดสอน</span></td>
-                </tr>
-                <tr class="hover:bg-sky-50/50">
-                  <td class="p-3 font-bold text-slate-900" rowspan="2">วันเสาร์ • วันอาทิตย์</td>
-                  <td class="p-3 font-extrabold text-sky-700">10.40 – 12.00 น.</td>
-                  <td class="p-3">รอบเช้า (พื้นฐาน / สายสี / นักกีฬา)</td>
-                  <td class="p-3 text-center"><span class="bg-sky-100 text-sky-800 text-[11px] font-bold px-2.5 py-1 rounded-full">เปิดสอน</span></td>
-                </tr>
-                <tr class="hover:bg-emerald-50/50">
-                  <td class="p-3 font-extrabold text-emerald-700">15.40 – 17.00 น.</td>
-                  <td class="p-3">รอบบ่าย (พื้นฐาน / สายสี / นักกีฬา)</td>
-                  <td class="p-3 text-center"><span class="bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2.5 py-1 rounded-full">เปิดสอน</span></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Holiday & Make-up Class Notice Box -->
-        <div class="bg-amber-50 border-l-4 border-amber-500 p-3.5 sm:p-4 rounded-xl space-y-1.5">
-          <p id="schedulePublicNotice" class="text-xs sm:text-sm font-bold text-amber-950 whitespace-pre-line">แจ้งวันหยุดและรอบชดเชยตามปฏิทินประจำเดือน</p>
-          <p class="text-[11px] sm:text-xs text-amber-800 font-medium">
-            📌 หมายเหตุ: นักเรียนที่ "ทำการลา หรือ ขาดเรียน" สามารถมาเรียนชดเชยได้ <u>ภายในเดือนที่ลาและขาด</u> เท่านั้น
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB: PROMOTIONS (NEW) -->
-    <section id="view-promotions" class="hidden space-y-4">
-      <!-- Admin/Exec Upload Panel -->
-      <div id="promo-admin-panel" class="hidden bg-white p-4 sm:p-5 rounded-2xl border-2 border-indigo-200 shadow-sm space-y-3 text-sm">
-        <div>
-          <h2 class="text-base font-bold text-indigo-950">🛡️ จัดการรูปโปรโมชั่นยิม (เพิ่ม / ลบ)</h2>
-          <p class="text-xs text-slate-500">อัปโหลดรูปแบนเนอร์โปรโมชั่น ระบบจะบีบอัดให้อัตโนมัติและแสดงให้ผู้ปกครองเห็นทันที</p>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end bg-slate-50 p-3 rounded-xl border border-slate-200">
-          <div>
-            <label class="block text-xs font-bold mb-1">ชื่อโปรโมชั่น (ไม่บังคับ)</label>
-            <input type="text" id="promoTitleInput" placeholder="เช่น โปรฯ นักเรียนใหม่ / ชวนเพื่อน" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-xs">
-          </div>
-          <div>
-            <label class="block text-xs font-bold mb-1">เลือกรูปโปรโมชั่น</label>
-            <input type="file" id="promoFileInput" accept="image/*" class="w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 cursor-pointer">
-          </div>
-          <button type="button" onclick="uploadPromotionImage()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2.5 px-4 rounded-xl shadow">
-            ➕ อัปโหลดโปรโมชั่น
-          </button>
-        </div>
-        <p id="promoUploadStatus" class="text-xs font-bold text-emerald-700"></p>
-      </div>
-
-      <!-- Public / Parent Promotions Gallery -->
-      <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-        <div class="flex items-center justify-between border-b pb-3">
-          <div>
-            <h2 class="text-base sm:text-lg font-bold text-slate-900">🎁 โปรโมชั่น & สิทธิพิเศษประจำยิม</h2>
-            <p class="text-xs text-slate-500">กดที่รูปภาพเพื่อขยายดูรายละเอียดโปรโมชั่นได้เต็มจอ</p>
-          </div>
-          <span id="promoCountBadge" class="text-xs bg-rose-100 text-rose-800 font-bold px-3 py-1 rounded-full">0 โปรโมชั่น</span>
-        </div>
-
-        <div id="promoGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-      </div>
-    </section>
-
-    <!-- TAB: MATCHES / TOURNAMENTS (NEW) -->
-    <section id="view-matches" class="hidden space-y-4">
-      <!-- Admin/Exec Add Match Form -->
-      <div id="matches-admin-panel" class="hidden bg-white p-4 sm:p-5 rounded-2xl border-2 border-indigo-200 shadow-sm space-y-3 text-sm">
-        <div>
-          <h2 class="text-base font-bold text-indigo-950">🛡️ เพิ่มรายการแข่งขันเทควันโด (ปฏิทินแมทช์แข่ง)</h2>
-          <p class="text-xs text-slate-500">เพิ่มรายการแข่งขันปีหน้า เพื่อให้ผู้ปกครองและนักกีฬาเตรียมตัวล่วงหน้า</p>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-          <div>
-            <label class="block text-xs font-bold mb-1">ชื่อรายการแข่งขัน (แมทช์) *</label>
-            <input type="text" id="match-name" placeholder="เช่น เชียงใหม่ โอเพ่น 2027" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-xs">
-          </div>
-          <div>
-            <label class="block text-xs font-bold mb-1">วันที่แข่งขัน *</label>
-            <input type="date" id="match-date" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-xs">
-          </div>
-          <div>
-            <label class="block text-xs font-bold mb-1">วันสิ้นสุด (ถ้าแข่งหลายวัน)</label>
-            <input type="date" id="match-end-date" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-xs">
-          </div>
-          <div>
-            <label class="block text-xs font-bold mb-1">สถานที่ / สนามแข่งขัน *</label>
-            <input type="text" id="match-venue" placeholder="เช่น เชียงใหม่ฮอลล์ เซ็นทรัลแอร์พอร์ต" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-xs">
-          </div>
-          <div>
-            <label class="block text-xs font-bold mb-1">จังหวัด *</label>
-            <input type="text" id="match-province" placeholder="เช่น เชียงใหม่" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-xs">
-          </div>
-          <div>
-            <label class="block text-xs font-bold mb-1">สถานะรายการ</label>
-            <select id="match-status" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-xs">
-              <option value="OPEN">🟢 เปิดรับสมัครนักกีฬา</option>
-              <option value="UPCOMING">🟡 เตรียมความพร้อม / รอเปิดรับ</option>
-              <option value="DONE">⚪ แข่งขันเสร็จสิ้นแล้ว</option>
-            </select>
-          </div>
-          <div class="sm:col-span-2">
-            <label class="block text-xs font-bold mb-1">รายละเอียดเพิ่มเติม / ลิงก์ Google Maps (ไม่บังคับ)</label>
-            <input type="text" id="match-note" placeholder="เช่น ประเภทต่อสู้และพุมเซ่ ปิดรับสมัครวันที่ 15..." class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-xs">
-          </div>
-          <div class="flex items-end">
-            <button type="button" onclick="addNewMatch()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold py-2 px-4 rounded-xl shadow">
-              🏆 เพิ่มแมทช์แข่งขัน
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Public / Parent Match List -->
-      <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
-          <div>
-            <h2 class="text-base sm:text-lg font-bold text-slate-900">🏆 ปฏิทินรายการแข่งขัน (Match Schedule)</h2>
-            <p class="text-xs text-slate-500">รายการแข่งขันที่ยิมวางแผนส่งนักกีฬาเข้าร่วม สนใจลงแข่งติดต่อครูทัวได้เลยครับ</p>
-          </div>
-          <span id="matchCountBadge" class="text-xs bg-amber-100 text-amber-900 font-bold px-3 py-1 rounded-full">0 รายการ</span>
-        </div>
-
-        <div id="matchesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
-      </div>
-    </section>
-
-    <!-- TAB: QUICK PAY -->
+    <!-- TAB 4: QUICK PAY -->
     <section id="view-quickpay" class="hidden">
       <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 max-w-xl mx-auto">
         <h2 class="text-base font-bold mb-4">🥊 บันทึกรายรับคลาส Private / สอบสาย / อุปกรณ์</h2>
@@ -515,7 +321,7 @@
       </div>
     </section>
 
-    <!-- TAB: EXPENSES -->
+    <!-- TAB 5: EXPENSES -->
     <section id="view-expenses" class="hidden">
       <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 max-w-xl mx-auto">
         <h2 class="text-base font-bold mb-4">💸 บันทึกรายจ่ายของยิม</h2>
@@ -546,7 +352,7 @@
       </div>
     </section>
 
-    <!-- TAB: SUMMARY & LOGS -->
+    <!-- TAB 6: SUMMARY & LOGS -->
     <section id="view-summary" class="hidden">
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
@@ -589,7 +395,7 @@
       </div>
     </section>
 
-    <!-- TAB: SETTINGS & ADMIN USER MANAGEMENT -->
+    <!-- TAB 7: SETTINGS & ADMIN USER MANAGEMENT -->
     <section id="view-settings" class="hidden space-y-4 max-w-2xl mx-auto">
       <div id="admin-user-panel" class="hidden bg-white p-4 sm:p-5 rounded-2xl shadow-sm border-2 border-indigo-200 space-y-4 text-sm">
         <div>
@@ -607,7 +413,7 @@
             <div>
               <label class="block text-xs font-medium mb-1">ระดับสิทธิ์การใช้งาน</label>
               <select id="new-user-role" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white">
-                <option value="COACH">ครูสอน (เช็คชื่อ + ตารางสรุปมาเรียน + ตารางเรียน/โปรฯ/แมทช์)</option>
+                <option value="COACH">ครูสอน (เช็คชื่อ + ตารางสรุปมาเรียน)</option>
                 <option value="EXEC">ผู้บริหารยิม (เข้าได้ทุกหมวด)</option>
                 <option value="ADMIN">Admin (เข้าได้ทุกหมวด + สร้าง User + ลบยอด)</option>
               </select>
@@ -954,25 +760,11 @@
     COACH: "ครูสอน"
   };
 
-  // Ordered Navigation per Role
-  const ROLE_ORDERED_TABS = {
-    ADMIN:  ["students", "att-summary", "attendance", "schedule", "promotions", "matches", "quickpay", "expenses", "summary", "settings"],
-    EXEC:   ["students", "att-summary", "attendance", "schedule", "promotions", "matches", "quickpay", "expenses", "summary", "settings"],
-    COACH:  ["attendance", "att-summary", "schedule", "promotions", "matches"],
-    PARENT: ["att-summary", "schedule", "promotions", "matches"]
-  };
-
-  const TAB_META = {
-    "students":    { icon: "👥", label: "บัญชีนักเรียน", hasCount: true },
-    "att-summary": { icon: "🗓️", label: "ตารางสรุปมาเรียน" },
-    "attendance":  { icon: "📋", label: "เช็คชื่อคนมาเรียน" },
-    "schedule":    { icon: "📅", label: "ตารางเรียน" },
-    "promotions":  { icon: "🎁", label: "โปรโมชั่น" },
-    "matches":     { icon: "🏆", label: "แมทช์แข่ง" },
-    "quickpay":    { icon: "🥊", label: "Private Class & รายรับ" },
-    "expenses":    { icon: "💸", label: "รายจ่ายยิม" },
-    "summary":     { icon: "📊", label: "สรุปบัญชี" },
-    "settings":    { icon: "⚙️", label: "ตั้งค่า" }
+  const ROLE_ALLOWED_TABS = {
+    PARENT: ["att-summary"],
+    COACH:  ["attendance", "att-summary"],
+    EXEC:   ["students", "attendance", "att-summary", "quickpay", "expenses", "summary", "settings"],
+    ADMIN:  ["students", "attendance", "att-summary", "quickpay", "expenses", "summary", "settings"]
   };
 
   const PAID_STATUS_LABELS = {
@@ -1013,13 +805,6 @@
     transactions: [],
     deletedTxIds: [],
     users: JSON.parse(JSON.stringify(DEFAULT_USERS)),
-    scheduleData: {
-      monthTitle: "ปฏิทินรอบเรียน และรอบซ้อมนักกีฬา",
-      imageUrl: "",
-      notice: "แจ้งวันหยุดและรอบชดเชยตามปฏิทินประจำเดือน"
-    },
-    promotions: [],
-    matches: [],
     firebaseUrl: DEFAULT_FIREBASE_URL,
     appsScriptUrl: DEFAULT_APPS_SCRIPT_URL
   };
@@ -1076,18 +861,6 @@
       reader.onerror = () => reject(new Error("เกิดข้อผิดพลาดในการโหลดไฟล์"));
       reader.readAsDataURL(file);
     });
-  }
-
-  function openImageLightbox(src, caption = "") {
-    if (!src) return;
-    document.getElementById("lightboxImg").src = src;
-    document.getElementById("lightboxCaption").textContent = caption || "";
-    document.getElementById("imageLightboxModal").classList.remove("hidden");
-  }
-
-  function closeImageLightbox() {
-    document.getElementById("imageLightboxModal").classList.add("hidden");
-    document.getElementById("lightboxImg").src = "";
   }
 
   async function handleStudentPhotoFileUpload(inputEl, mode) {
@@ -1167,14 +940,9 @@
     return getCurrentRole() === "ADMIN";
   }
 
-  function canManageGymContent() {
-    const role = getCurrentRole();
-    return role === "ADMIN" || role === "EXEC";
-  }
-
   function canAccessTab(tabName) {
     const role = getCurrentRole();
-    return (ROLE_ORDERED_TABS[role] || ROLE_ORDERED_TABS.PARENT).includes(tabName);
+    return (ROLE_ALLOWED_TABS[role] || ["att-summary"]).includes(tabName);
   }
 
   function showToast(icon, title, desc) {
@@ -1208,13 +976,6 @@
     return `${Number(d)} ${months[Number(m)]} ${String(Number(y) + 543).slice(-2)}`;
   }
 
-  function formatThaiDateFull(isoDateStr) {
-    if (!isoDateStr) return "";
-    const [y, m, d] = isoDateStr.split("-");
-    const months = ["", "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
-    return `${Number(d)} ${months[Number(m)]} ${Number(y) + 543}`;
-  }
-
   function getStudentMonthlyFee(s) {
     if (COURSE_CONFIG[s.planType]) return COURSE_CONFIG[s.planType].fee;
     const base = Number(s.normalFee) || 0;
@@ -1232,18 +993,6 @@
     return Array.from(map.values());
   }
 
-  function ensureExtraStateDefaults() {
-    if (!state.scheduleData || typeof state.scheduleData !== "object") {
-      state.scheduleData = {
-        monthTitle: "ปฏิทินรอบเรียน และรอบซ้อมนักกีฬา",
-        imageUrl: "",
-        notice: "แจ้งวันหยุดและรอบชดเชยตามปฏิทินประจำเดือน"
-      };
-    }
-    if (!Array.isArray(state.promotions)) state.promotions = [];
-    if (!Array.isArray(state.matches)) state.matches = [];
-  }
-
   function init() {
     const saved = localStorage.getItem("ytkd_billing_v4");
     const currentYM = getCurrentYearMonth();
@@ -1254,7 +1003,6 @@
       state.students = (state.students || []).map(normalizeStudentRecord);
       if (!Array.isArray(state.deletedTxIds)) state.deletedTxIds = [];
       state.users = ensureUsersMerged(state.users);
-      ensureExtraStateDefaults();
       if (!state.firebaseUrl) state.firebaseUrl = DEFAULT_FIREBASE_URL;
       if (!state.appsScriptUrl) state.appsScriptUrl = DEFAULT_APPS_SCRIPT_URL;
     } else {
@@ -1262,7 +1010,6 @@
       state.transactions = [];
       state.deletedTxIds = [];
       state.users = JSON.parse(JSON.stringify(DEFAULT_USERS));
-      ensureExtraStateDefaults();
       state.firebaseUrl = DEFAULT_FIREBASE_URL;
       state.appsScriptUrl = DEFAULT_APPS_SCRIPT_URL;
       localStorage.setItem("ytkd_billing_v4", JSON.stringify(state));
@@ -1289,23 +1036,6 @@
     }
   }
 
-  function renderNavTabs() {
-    const role = getCurrentRole();
-    const orderedTabs = ROLE_ORDERED_TABS[role] || ROLE_ORDERED_TABS.PARENT;
-    const activeCount = state.students.filter(s => !s.isRetired).length;
-    const navEl = document.getElementById("mainNav");
-
-    navEl.innerHTML = orderedTabs.map(tabKey => {
-      const meta = TAB_META[tabKey];
-      const isActive = currentTab === tabKey;
-      const cls = isActive
-        ? "tab-active px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0 flex items-center gap-1"
-        : "text-slate-300 hover:bg-slate-700 px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0 flex items-center gap-1";
-      const countPart = meta.hasCount ? ` (<span id="count-students">${activeCount}</span>)` : "";
-      return `<button onclick="switchTab('${tabKey}')" id="tab-${tabKey}" class="${cls}">${meta.icon} ${meta.label}${countPart}</button>`;
-    }).join("");
-  }
-
   function applyRoleUI() {
     const role = getCurrentRole();
     const headerBox = document.getElementById("authHeaderBox");
@@ -1313,7 +1043,7 @@
     if (!currentUser) {
       headerBox.innerHTML = `
         <span class="text-[11px] bg-slate-800 text-slate-300 border border-slate-600 px-2.5 py-1.5 rounded-lg">
-          👨‍👩‍👧 ผู้ปกครอง
+          👨‍👩‍👧 ผู้ปกครอง (ดูตารางมาเรียน)
         </span>
         <button onclick="openPinLoginModal()" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow whitespace-nowrap">
           🔑 เข้าสู่ระบบ
@@ -1333,322 +1063,30 @@
       `;
     }
 
-    const canManage = canManageGymContent();
-    document.getElementById("btn-header-add").classList.toggle("hidden", !canManage);
-    document.getElementById("btn-header-bill").classList.toggle("hidden", !canManage);
+    const canManageStudents = role === "ADMIN" || role === "EXEC";
+    document.getElementById("btn-header-add").classList.toggle("hidden", !canManageStudents);
+    document.getElementById("btn-header-bill").classList.toggle("hidden", !canManageStudents);
     document.getElementById("btn-clear-all-balances").classList.toggle("hidden", !isAdmin());
     document.getElementById("admin-user-panel").classList.toggle("hidden", !isAdmin());
     document.getElementById("modal-admin-paid-box").classList.toggle("hidden", !isAdmin());
     document.getElementById("att-admin-paid-box").classList.toggle("hidden", !isAdmin());
-    document.getElementById("schedule-admin-panel").classList.toggle("hidden", !canManage);
-    document.getElementById("promo-admin-panel").classList.toggle("hidden", !canManage);
-    document.getElementById("matches-admin-panel").classList.toggle("hidden", !canManage);
     document.getElementById("tx-action-th").classList.toggle("hidden", !isAdmin());
     document.getElementById("tx-delete-hint").textContent = isAdmin()
       ? "Admin สามารถลบรายการรายรับ-รายจ่ายได้ (จะมีผลต่อยอดสรุป)"
       : "การลบรายการรายรับ-รายจ่ายสงวนสิทธิ์เฉพาะ Admin";
 
-    const allowedTabs = ROLE_ORDERED_TABS[role] || ROLE_ORDERED_TABS.PARENT;
-    if (!allowedTabs.includes(currentTab)) {
-      currentTab = allowedTabs[0];
-    }
+    const allTabs = ["students", "attendance", "att-summary", "quickpay", "expenses", "summary", "settings"];
+    allTabs.forEach(t => {
+      const lockIcon = document.getElementById(`lock-${t}`);
+      if (lockIcon) lockIcon.classList.toggle("hidden", canAccessTab(t));
+    });
 
-    renderNavTabs();
+    if (!canAccessTab(currentTab)) {
+      currentTab = "att-summary";
+    }
     activateTabView(currentTab);
     renderAdminUsersTable();
     renderSummary();
-  }
-
-  // --- CLASS SCHEDULE MANAGEMENT ---
-  async function handleScheduleImageUpload(inputEl) {
-    if (!canManageGymContent()) return;
-    const file = inputEl.files && inputEl.files[0];
-    if (!file) return;
-    const statusEl = document.getElementById("schedule-upload-status");
-    try {
-      statusEl.textContent = "⏳ กำลังอัปโหลดรูปตารางเรียน...";
-      const base64 = await compressImageFileToBase64(file, 1080, 1440, 0.82);
-      ensureExtraStateDefaults();
-      state.scheduleData.imageUrl = base64;
-      saveState();
-      renderSchedule();
-      inputEl.value = "";
-      statusEl.textContent = "✅ อัปโหลดตารางเรียนเรียบร้อย!";
-      showToast("📅", "อัปเดตรูปตารางเรียนแล้ว", "ผู้ปกครองสามารถดูตารางใหม่ได้ทันที");
-    } catch (err) {
-      statusEl.textContent = "❌ " + err.message;
-      alert(err.message);
-    }
-  }
-
-  function removeScheduleImage() {
-    if (!canManageGymContent()) return;
-    if (!confirm("ลบรูปตารางเรียนประจำเดือนออกใช่ไหม?")) return;
-    ensureExtraStateDefaults();
-    state.scheduleData.imageUrl = "";
-    saveState();
-    renderSchedule();
-    showToast("🗑️", "ลบรูปตารางเรียนแล้ว", "");
-  }
-
-  function saveScheduleTextSettings() {
-    if (!canManageGymContent()) return;
-    ensureExtraStateDefaults();
-    const titleVal = document.getElementById("scheduleMonthTitleInput").value.trim();
-    const noticeVal = document.getElementById("scheduleNoticeInput").value.trim();
-    state.scheduleData.monthTitle = titleVal || "ปฏิทินรอบเรียน และรอบซ้อมนักกีฬา";
-    state.scheduleData.notice = noticeVal || "แจ้งวันหยุดและรอบชดเชยตามปฏิทินประจำเดือน";
-    saveState();
-    renderSchedule();
-    showToast("💾", "บันทึกข้อมูลตารางเรียนแล้ว", "");
-  }
-
-  function renderSchedule() {
-    ensureExtraStateDefaults();
-    const data = state.scheduleData;
-    const titleEl = document.getElementById("schedulePublicTitle");
-    const noticeEl = document.getElementById("schedulePublicNotice");
-    const imgCard = document.getElementById("scheduleImageCard");
-    const imgEl = document.getElementById("schedulePublicImg");
-
-    if (titleEl) titleEl.textContent = "📅 " + (data.monthTitle || "ปฏิทินรอบเรียน และรอบซ้อมนักกีฬา");
-    if (noticeEl) noticeEl.textContent = data.notice || "แจ้งวันหยุดและรอบชดเชยตามปฏิทินประจำเดือน";
-
-    const adminTitleInput = document.getElementById("scheduleMonthTitleInput");
-    const adminNoticeInput = document.getElementById("scheduleNoticeInput");
-    if (adminTitleInput && document.activeElement !== adminTitleInput) adminTitleInput.value = data.monthTitle || "";
-    if (adminNoticeInput && document.activeElement !== adminNoticeInput) adminNoticeInput.value = data.notice || "";
-
-    if (data.imageUrl) {
-      imgEl.src = data.imageUrl;
-      imgCard.classList.remove("hidden");
-    } else {
-      imgEl.src = "";
-      imgCard.classList.add("hidden");
-    }
-  }
-
-  // --- PROMOTIONS MANAGEMENT ---
-  async function uploadPromotionImage() {
-    if (!canManageGymContent()) return;
-    const fileInput = document.getElementById("promoFileInput");
-    const titleInput = document.getElementById("promoTitleInput");
-    const statusEl = document.getElementById("promoUploadStatus");
-    const file = fileInput.files && fileInput.files[0];
-    if (!file) return alert("กรุณาเลือกรูปโปรโมชั่นก่อนครับ");
-
-    try {
-      statusEl.textContent = "⏳ กำลังอัปโหลดรูปโปรโมชั่น...";
-      const base64 = await compressImageFileToBase64(file, 900, 1200, 0.82);
-      ensureExtraStateDefaults();
-      state.promotions.unshift({
-        id: Date.now(),
-        title: titleInput.value.trim() || "โปรโมชั่นพิเศษ Yaowaluck Taekwondo",
-        imageUrl: base64,
-        createdAt: new Date().toISOString().slice(0, 10)
-      });
-      fileInput.value = "";
-      titleInput.value = "";
-      saveState();
-      renderPromotions();
-      statusEl.textContent = "✅ เพิ่มโปรโมชั่นเรียบร้อย!";
-      showToast("🎁", "เพิ่มรูปโปรโมชั่นแล้ว", "แสดงในหน้าผู้ปกครองทันที");
-    } catch (err) {
-      statusEl.textContent = "❌ " + err.message;
-      alert(err.message);
-    }
-  }
-
-  function deletePromotion(promoId) {
-    if (!canManageGymContent()) return;
-    if (!confirm("ลบโปรโมชั่นนี้ออกใช่ไหม?")) return;
-    ensureExtraStateDefaults();
-    state.promotions = state.promotions.filter(p => String(p.id) !== String(promoId));
-    saveState();
-    renderPromotions();
-    showToast("🗑️", "ลบโปรโมชั่นแล้ว", "");
-  }
-
-  function renderPromotions() {
-    ensureExtraStateDefaults();
-    const grid = document.getElementById("promoGrid");
-    const badge = document.getElementById("promoCountBadge");
-    const canManage = canManageGymContent();
-
-    badge.textContent = `${state.promotions.length} โปรโมชั่น`;
-
-    if (state.promotions.length === 0) {
-      grid.innerHTML = `
-        <div class="col-span-full text-center py-10 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
-          <p class="text-2xl mb-1">🎁</p>
-          <p class="text-sm font-bold text-slate-700">ยังไม่มีแบนเนอร์โปรโมชั่นในขณะนี้</p>
-          <p class="text-xs text-slate-400 mt-1">สอบถามโปรโมชั่นนักเรียนใหม่และคอร์สเรียนได้ที่ครูทัวโดยตรงครับ</p>
-        </div>
-      `;
-      return;
-    }
-
-    grid.innerHTML = state.promotions.map(p => {
-      const safeTitle = (p.title || "โปรโมชั่นยิม").replace(/"/g, "&quot;");
-      return `
-        <div class="bg-slate-50 rounded-2xl border border-slate-200 overflow-hidden shadow-sm flex flex-col justify-between">
-          <div class="relative bg-slate-900/5">
-            <img src="${p.imageUrl}" alt="${safeTitle}" onclick="openImageLightbox(this.src, '${safeTitle}')" class="w-full max-h-[420px] object-contain mx-auto cursor-zoom-in">
-          </div>
-          <div class="p-3 bg-white border-t flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <p class="text-sm font-bold text-slate-900 truncate">${p.title || "โปรโมชั่นพิเศษ"}</p>
-              ${p.createdAt ? `<p class="text-[11px] text-slate-400">อัปเดต: ${formatThaiDateShort(p.createdAt)}</p>` : ""}
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="openImageLightbox('${p.imageUrl}', '${safeTitle}')" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold px-2.5 py-1.5 rounded-lg">
-                🔍 ขยาย
-              </button>
-              ${canManage ? `<button type="button" onclick="deletePromotion('${p.id}')" class="text-xs bg-red-100 hover:bg-red-200 text-red-700 font-bold px-2.5 py-1.5 rounded-lg">ลบ</button>` : ""}
-            </div>
-          </div>
-        </div>
-      `;
-    }).join("");
-  }
-
-  // --- MATCHES / TOURNAMENTS MANAGEMENT ---
-  function addNewMatch() {
-    if (!canManageGymContent()) return;
-    const name = document.getElementById("match-name").value.trim();
-    const date = document.getElementById("match-date").value;
-    const endDate = document.getElementById("match-end-date").value;
-    const venue = document.getElementById("match-venue").value.trim();
-    const province = document.getElementById("match-province").value.trim();
-    const status = document.getElementById("match-status").value;
-    const note = document.getElementById("match-note").value.trim();
-
-    if (!name || !date || !venue || !province) {
-      return alert("กรุณากรอก ชื่อรายการแข่ง, วันที่แข่ง, สถานที่ และจังหวัด ให้ครบครับ");
-    }
-
-    ensureExtraStateDefaults();
-    state.matches.push({
-      id: Date.now(),
-      name,
-      date,
-      endDate: endDate || "",
-      venue,
-      province,
-      status,
-      note
-    });
-
-    document.getElementById("match-name").value = "";
-    document.getElementById("match-date").value = "";
-    document.getElementById("match-end-date").value = "";
-    document.getElementById("match-venue").value = "";
-    document.getElementById("match-province").value = "";
-    document.getElementById("match-note").value = "";
-
-    saveState();
-    renderMatches();
-    showToast("🏆", "เพิ่มรายการแข่งขันแล้ว", name);
-  }
-
-  function toggleMatchStatus(matchId) {
-    if (!canManageGymContent()) return;
-    ensureExtraStateDefaults();
-    const m = state.matches.find(x => String(x.id) === String(matchId));
-    if (!m) return;
-    const order = ["OPEN", "UPCOMING", "DONE"];
-    const nextIdx = (order.indexOf(m.status) + 1) % order.length;
-    m.status = order[nextIdx];
-    saveState();
-    renderMatches();
-  }
-
-  function deleteMatch(matchId) {
-    if (!canManageGymContent()) return;
-    if (!confirm("ลบรายการแข่งขันนี้ออกใช่ไหม?")) return;
-    ensureExtraStateDefaults();
-    state.matches = state.matches.filter(x => String(x.id) !== String(matchId));
-    saveState();
-    renderMatches();
-    showToast("🗑️", "ลบรายการแข่งขันแล้ว", "");
-  }
-
-  function renderMatches() {
-    ensureExtraStateDefaults();
-    const grid = document.getElementById("matchesGrid");
-    const badge = document.getElementById("matchCountBadge");
-    const canManage = canManageGymContent();
-
-    const sorted = [...state.matches].sort((a, b) => (a.date || "").localeCompare(b.date || ""));
-    badge.textContent = `${sorted.length} รายการ`;
-
-    if (sorted.length === 0) {
-      grid.innerHTML = `
-        <div class="col-span-full text-center py-10 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
-          <p class="text-2xl mb-1">🏆</p>
-          <p class="text-sm font-bold text-slate-700">ยังไม่มีรายการแข่งขันที่ประกาศในขณะนี้</p>
-          <p class="text-xs text-slate-400 mt-1">เมื่อมีโปรแกรมแข่งขันประจำปี ครูทัวจะอัปเดตวันและสถานที่ให้ทราบทันทีครับ</p>
-        </div>
-      `;
-      return;
-    }
-
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const statusConfig = {
-      OPEN:     { label: "🟢 เปิดรับสมัครนักกีฬา", cls: "bg-emerald-100 text-emerald-900 border-emerald-300", border: "border-l-emerald-500" },
-      UPCOMING: { label: "🟡 เตรียมความพร้อม", cls: "bg-amber-100 text-amber-900 border-amber-300", border: "border-l-amber-500" },
-      DONE:     { label: "⚪ แข่งขันเสร็จสิ้นแล้ว", cls: "bg-slate-200 text-slate-700 border-slate-300", border: "border-l-slate-400" }
-    };
-
-    grid.innerHTML = sorted.map(m => {
-      const st = statusConfig[m.status] || statusConfig.UPCOMING;
-      const matchDateObj = new Date(m.date + "T00:00:00");
-      const diffDays = Math.round((matchDateObj - today) / (1000 * 60 * 60 * 24));
-      let countdownBadge = "";
-      if (m.status !== "DONE") {
-        if (diffDays > 0) countdownBadge = `<span class="text-[11px] bg-indigo-100 text-indigo-900 font-bold px-2 py-0.5 rounded-full">อีก ${diffDays} วัน</span>`;
-        else if (diffDays === 0) countdownBadge = `<span class="text-[11px] bg-rose-600 text-white font-bold px-2 py-0.5 rounded-full">วันนี้!</span>`;
-      }
-
-      const dateDisplay = m.endDate && m.endDate !== m.date
-        ? `${formatThaiDateShort(m.date)} – ${formatThaiDateFull(m.endDate)}`
-        : formatThaiDateFull(m.date);
-
-      const mapQuery = encodeURIComponent(`${m.venue} ${m.province}`);
-      const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${mapQuery}`;
-
-      return `
-        <div class="bg-white border border-slate-200 border-l-4 ${st.border} rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-3">
-          <div class="space-y-2">
-            <div class="flex items-start justify-between gap-2 flex-wrap">
-              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${st.cls}">${st.label}</span>
-              ${countdownBadge}
-            </div>
-            <h3 class="text-base sm:text-lg font-bold text-slate-900 leading-snug">🏆 ${m.name}</h3>
-            <div class="space-y-1 text-xs text-slate-700">
-              <p>📅 <strong>วันที่แข่งขัน:</strong> ${dateDisplay}</p>
-              <p>📍 <strong>สถานที่:</strong> ${m.venue}</p>
-              <p>🗺️ <strong>จังหวัด:</strong> <span class="bg-slate-100 font-bold px-2 py-0.5 rounded-md text-slate-900">จ.${m.province}</span></p>
-              ${m.note ? `<p class="text-slate-500 pt-1">💬 ${m.note}</p>` : ""}
-            </div>
-          </div>
-
-          <div class="pt-2 border-t flex items-center justify-between gap-2 flex-wrap">
-            <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="text-xs bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-bold px-3 py-1.5 rounded-xl inline-flex items-center gap-1">
-              🧭 เปิดแผนที่สนามแข่ง
-            </a>
-            ${canManage ? `
-              <div class="flex items-center gap-1.5">
-                <button type="button" onclick="toggleMatchStatus('${m.id}')" class="text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold px-2.5 py-1.5 rounded-lg">เปลี่ยนสถานะ</button>
-                <button type="button" onclick="deleteMatch('${m.id}')" class="text-[11px] bg-red-100 hover:bg-red-200 text-red-700 font-bold px-2.5 py-1.5 rounded-lg">ลบ</button>
-              </div>
-            ` : ""}
-          </div>
-        </div>
-      `;
-    }).join("");
   }
 
   function renderAdminUsersTable() {
@@ -1940,12 +1378,12 @@
     closePinModal();
     applyRoleUI();
     renderAll();
-    const role = getCurrentRole();
-    const defaultTab = (ROLE_ORDERED_TABS[role] || ["att-summary"])[0];
     if (target && canAccessTab(target)) {
       switchTab(target);
+    } else if (getCurrentRole() === "COACH") {
+      switchTab("attendance");
     } else {
-      switchTab(defaultTab);
+      switchTab("students");
     }
     showToast("✅", `เข้าสู่ระบบ ${currentUser.username}`, `สิทธิ์: ${ROLE_LABELS[currentUser.role]}`);
   }
@@ -1960,10 +1398,6 @@
   }
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !document.getElementById("imageLightboxModal").classList.contains("hidden")) {
-      closeImageLightbox();
-      return;
-    }
     if (document.getElementById("pinAuthModal").classList.contains("hidden")) return;
     if (/^[0-9]$/.test(e.key)) pressPinKey(e.key);
     else if (e.key === "Backspace") backspacePinKey();
@@ -2009,18 +1443,6 @@
     showToast("⚡", `ตัดยอดรอบ ${nextYM} เรียบร้อย`, "หักยอด Balance เฉพาะนักเรียนที่ยังเรียนอยู่");
   }
 
-  function getStateHashObject() {
-    return JSON.stringify({
-      students: state.students,
-      transactions: state.transactions,
-      deletedTxIds: state.deletedTxIds || [],
-      users: state.users,
-      scheduleData: state.scheduleData,
-      promotions: state.promotions,
-      matches: state.matches
-    });
-  }
-
   function applyRemotePayload(data) {
     if (!data || !data.students) return;
     const rawList = Array.isArray(data.students) ? data.students : Object.values(data.students);
@@ -2030,25 +1452,8 @@
     const rawTx = Array.isArray(data.transactions) ? data.transactions : (data.transactions ? Object.values(data.transactions) : []);
     const cleanedTx = rawTx.filter(t => t && !mergedDeletedIds.includes(String(t.id)));
     const cleanedUsers = data.users ? ensureUsersMerged(Array.isArray(data.users) ? data.users : Object.values(data.users)) : state.users;
-    const cleanedSchedule = data.scheduleData && typeof data.scheduleData === "object"
-      ? {
-          monthTitle: data.scheduleData.monthTitle || "ปฏิทินรอบเรียน และรอบซ้อมนักกีฬา",
-          imageUrl: data.scheduleData.imageUrl || "",
-          notice: data.scheduleData.notice || "แจ้งวันหยุดและรอบชดเชยตามปฏิทินประจำเดือน"
-        }
-      : state.scheduleData;
-    const cleanedPromotions = Array.isArray(data.promotions) ? data.promotions.filter(Boolean) : (data.promotions ? Object.values(data.promotions).filter(Boolean) : []);
-    const cleanedMatches = Array.isArray(data.matches) ? data.matches.filter(Boolean) : (data.matches ? Object.values(data.matches).filter(Boolean) : []);
 
-    const newHash = JSON.stringify({
-      students: cleanedStudents,
-      transactions: cleanedTx,
-      deletedTxIds: mergedDeletedIds,
-      users: cleanedUsers,
-      scheduleData: cleanedSchedule,
-      promotions: cleanedPromotions,
-      matches: cleanedMatches
-    });
+    const newHash = JSON.stringify({ students: cleanedStudents, transactions: cleanedTx, deletedTxIds: mergedDeletedIds, users: cleanedUsers });
     if (newHash === lastSyncedHash) return;
 
     lastSyncedHash = newHash;
@@ -2056,10 +1461,6 @@
     state.transactions = cleanedTx;
     state.deletedTxIds = mergedDeletedIds;
     state.users = cleanedUsers;
-    state.scheduleData = cleanedSchedule;
-    state.promotions = cleanedPromotions;
-    state.matches = cleanedMatches;
-
     if (currentUser) {
       const updatedMe = state.users.find(u => u.username === currentUser.username);
       if (updatedMe) currentUser = updatedMe;
@@ -2137,18 +1538,14 @@
   async function pushFullStateToFirebase() {
     const baseUrl = (state.firebaseUrl || DEFAULT_FIREBASE_URL).replace(/\/$/, "");
     if (!baseUrl) return;
-    ensureExtraStateDefaults();
     const payload = {
       students: state.students,
       transactions: state.transactions,
       deletedTxIds: state.deletedTxIds || [],
       users: state.users,
-      scheduleData: state.scheduleData,
-      promotions: state.promotions,
-      matches: state.matches,
       updatedAt: Date.now()
     };
-    lastSyncedHash = getStateHashObject();
+    lastSyncedHash = JSON.stringify({ students: state.students, transactions: state.transactions, deletedTxIds: state.deletedTxIds || [], users: state.users });
     await fetch(`${baseUrl}/ytkd_gym.json`, {
       method: "PUT",
       body: JSON.stringify(payload)
@@ -2173,7 +1570,7 @@
 
   function saveState(updatedStudent = null) {
     localStorage.setItem("ytkd_billing_v4", JSON.stringify(state));
-    lastSyncedHash = getStateHashObject();
+    lastSyncedHash = JSON.stringify({ students: state.students, transactions: state.transactions, deletedTxIds: state.deletedTxIds || [], users: state.users });
 
     const baseUrl = (state.firebaseUrl || DEFAULT_FIREBASE_URL).replace(/\/$/, "");
     if (baseUrl) {
@@ -2223,9 +1620,6 @@
     renderStudents();
     renderAttendance();
     renderAttendanceSummary();
-    renderSchedule();
-    renderPromotions();
-    renderMatches();
     renderSummary();
   }
 
@@ -2315,8 +1709,7 @@
       else r++;
     });
 
-    const countEl = document.getElementById("count-students");
-    if (countEl) countEl.textContent = activeStudents.length;
+    document.getElementById("count-students").textContent = activeStudents.length;
     document.getElementById("stat-green").textContent = g;
     document.getElementById("stat-normal").textContent = n;
     document.getElementById("stat-yellow").textContent = y;
@@ -2915,22 +2308,12 @@
 
   function activateTabView(tab) {
     currentTab = tab;
-    const allSectionIds = Object.keys(TAB_META);
-    allSectionIds.forEach(t => {
-      const viewEl = document.getElementById(`view-${t}`);
-      if (viewEl) viewEl.classList.add("hidden");
-      const tabBtn = document.getElementById(`tab-${t}`);
-      if (tabBtn) {
-        tabBtn.className = "text-slate-300 hover:bg-slate-700 px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0 flex items-center gap-1";
-      }
+    ["students", "attendance", "att-summary", "quickpay", "expenses", "summary", "settings"].forEach(t => {
+      document.getElementById(`view-${t}`).classList.add("hidden");
+      document.getElementById(`tab-${t}`).className = "text-slate-300 hover:bg-slate-700 px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0 flex items-center gap-1";
     });
-
-    const activeView = document.getElementById(`view-${tab}`);
-    if (activeView) activeView.classList.remove("hidden");
-    const activeBtn = document.getElementById(`tab-${tab}`);
-    if (activeBtn) {
-      activeBtn.className = "tab-active px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0 flex items-center gap-1";
-    }
+    document.getElementById(`view-${tab}`).classList.remove("hidden");
+    document.getElementById(`tab-${tab}`).className = "tab-active px-3 sm:px-4 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0 flex items-center gap-1";
   }
 
   function switchTab(tab) {
@@ -2938,7 +2321,7 @@
       if (!currentUser) {
         openPinLoginModal(tab);
       } else {
-        showToast("🔒", "ไม่มีสิทธิ์เข้าถึงหน้านี้", `บัญชี ${currentUser.username} ไม่สามารถเข้าหน้านี้ได้`);
+        showToast("🔒", "ไม่มีสิทธิ์เข้าถึงหน้านี้", `บัญชี ${currentUser.username} (${ROLE_LABELS[currentUser.role]}) เข้าได้เฉพาะหน้าเช็คชื่อและตารางสรุปมาเรียน`);
       }
       return;
     }
