@@ -441,6 +441,14 @@
             <input type="text" id="match-province" placeholder="เช่น เชียงใหม่" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-xs">
           </div>
           <div>
+            <label class="block text-xs font-bold mb-1">คุณสมบัติผู้เข้าแข่งขัน</label>
+            <select id="match-eligibility" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-xs">
+              <option value="PROVINCE_REP">🏅 เฉพาะนักกีฬาตัวแทนจังหวัด (ที่ผ่านการคัดเลือก)</option>
+              <option value="GYM_ATHLETE">🥋 เฉพาะนักกีฬาของยิม (สายแข่งขัน)</option>
+              <option value="OPEN_ALL">🌟 เปิดรับนักกีฬาทั่วไป / ทุกระดับสาย</option>
+            </select>
+          </div>
+          <div>
             <label class="block text-xs font-bold mb-1">สถานะรายการ</label>
             <select id="match-status" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-xs">
               <option value="OPEN">🟢 เปิดรับสมัครนักกีฬา</option>
@@ -448,8 +456,8 @@
               <option value="DONE">⚪ แข่งขันเสร็จสิ้นแล้ว</option>
             </select>
           </div>
-          <div class="sm:col-span-2">
-            <label class="block text-xs font-bold mb-1">รายละเอียดเพิ่มเติม / ลิงก์ Google Maps (ไม่บังคับ)</label>
+          <div>
+            <label class="block text-xs font-bold mb-1">รายละเอียดเพิ่มเติม (ไม่บังคับ)</label>
             <input type="text" id="match-note" placeholder="เช่น ประเภทต่อสู้และพุมเซ่ ปิดรับสมัครวันที่ 15..." class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-xs">
           </div>
           <div class="flex items-end">
@@ -937,6 +945,101 @@
         <label for="new-isAthlete">ตั้งสถานะเริ่มต้นเป็น "นักกีฬา" (บวกเพิ่ม)</label>
       </div>
       <button onclick="addNewStudent()" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl shadow">บันทึกเพิ่มนักเรียน</button>
+    </div>
+  </div>
+
+  <!-- MODAL: MANAGE MATCH ATHLETES & MEDAL RESULTS (ADMIN / EXEC ONLY) -->
+  <div id="matchAthletesModal" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-[105] hidden overflow-y-auto flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      <div class="bg-indigo-950 text-white px-4 py-3.5 flex items-center justify-between gap-2">
+        <div>
+          <span class="text-[11px] bg-indigo-800 text-indigo-100 px-2.5 py-0.5 rounded-full font-bold">🛡️ จัดการรายชื่อนักกีฬา &amp; ผลการแข่งขัน</span>
+          <h3 id="matchModalTitle" class="text-base sm:text-lg font-bold mt-1 leading-snug">รายการแข่งขัน</h3>
+          <p id="matchModalSub" class="text-xs text-indigo-200"></p>
+        </div>
+        <button type="button" onclick="closeMatchAthletesModal()" class="bg-white/15 hover:bg-white/25 text-white text-sm font-bold px-3 py-1.5 rounded-xl">✕ ปิด</button>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+        <!-- Edit Match Info Box (Admin / Exec) -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-800">⚙️ แก้ไขข้อมูลแมทช์ &amp; คุณสมบัติผู้เข้าแข่งขัน</span>
+            <button type="button" onclick="saveMatchMetaEdit()" class="text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3 py-1 rounded-lg shadow-sm">บันทึกข้อมูลแมทช์</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <div>
+              <label class="block font-bold text-slate-600 mb-0.5">ชื่อรายการแข่ง</label>
+              <input type="text" id="edit-match-name" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-600 mb-0.5">คุณสมบัติผู้เข้าแข่งขัน</label>
+              <select id="edit-match-eligibility" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                <option value="PROVINCE_REP">🏅 เฉพาะนักกีฬาตัวแทนจังหวัด (ที่ผ่านการคัดเลือก)</option>
+                <option value="GYM_ATHLETE">🥋 เฉพาะนักกีฬาของยิม (สายแข่งขัน)</option>
+                <option value="OPEN_ALL">🌟 เปิดรับนักกีฬาทั่วไป / ทุกระดับสาย</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-600 mb-0.5">สถานะรายการ</label>
+              <select id="edit-match-status" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                <option value="OPEN">🟢 เปิดรับสมัครนักกีฬา</option>
+                <option value="UPCOMING">🟡 เตรียมความพร้อม / รอเปิดรับ</option>
+                <option value="DONE">⚪ แข่งขันเสร็จสิ้นแล้ว</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-600 mb-0.5">รายละเอียดเพิ่มเติม</label>
+              <input type="text" id="edit-match-note" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white" placeholder="หมายเหตุเพิ่มเติม...">
+            </div>
+          </div>
+        </div>
+
+        <!-- Add Athlete to Match -->
+        <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 space-y-2.5">
+          <p class="text-xs font-bold text-emerald-950">➕ เพิ่มรายชื่อนักกีฬาที่เข้าร่วมแมทช์นี้</p>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs">
+            <div class="sm:col-span-5">
+              <label class="block font-bold text-slate-700 mb-0.5">เลือกจากรายชื่อในยิม</label>
+              <select id="match-athlete-select" onchange="onMatchAthleteSelectChange()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                <option value="">-- เลือกนักกีฬา หรือพิมพ์ชื่อเอง --</option>
+              </select>
+            </div>
+            <div class="sm:col-span-4">
+              <label class="block font-bold text-slate-700 mb-0.5">ชื่อนักกีฬา (แก้ไข/พิมพ์เพิ่มได้)</label>
+              <input type="text" id="match-athlete-custom-name" placeholder="เช่น น้องภูผา" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block font-bold text-slate-700 mb-0.5">รุ่น / ประเภท (ถ้ามี)</label>
+              <input type="text" id="match-athlete-category" placeholder="เช่น ต่อสู้ 9-10 ปี" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+            </div>
+            <div class="sm:col-span-7">
+              <label class="block font-bold text-slate-700 mb-0.5">ผลการแข่งขัน</label>
+              <select id="match-athlete-result" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                <option value="PENDING">⏳ ยังไม่ระบุ (รอแข่งขัน / รอประกาศผล)</option>
+                <option value="GOLD">🥇 เหรียญทอง (ชนะเลิศ)</option>
+                <option value="SILVER">🥈 เหรียญเงิน (รองชนะเลิศอันดับ 1)</option>
+                <option value="BRONZE">🥉 เหรียญทองแดง (รองชนะเลิศอันดับ 2)</option>
+                <option value="PARTICIPATED">🥋 เข้าร่วมการแข่งขัน (ทำเต็มที่แล้ว / ไม่มีเหรียญรางวัล)</option>
+              </select>
+            </div>
+            <div class="sm:col-span-5 flex items-end">
+              <button type="button" onclick="addAthleteToCurrentMatch()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-1.5 px-3 rounded-lg shadow-sm">
+                + เพิ่มนักกีฬาลงแมทช์
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Current Match Athletes List -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold text-slate-800">📋 รายชื่อนักกีฬาในแมทช์นี้ (<span id="matchModalAthleteCount">0</span> คน)</h4>
+            <span class="text-[11px] text-slate-400">เปลี่ยนผลเหรียญได้ทันที ระบบบันทึกอัตโนมัติ</span>
+          </div>
+          <div id="matchModalAthletesList" class="space-y-2"></div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1518,13 +1621,88 @@
   }
 
   // --- MATCHES / TOURNAMENTS MANAGEMENT ---
+  let editingMatchId = null;
+  let expandedMatchRosterIds = {};
+  let selectedAthleteInMatch = {}; // { [matchId]: participantId }
+
+  const MATCH_ELIGIBILITY_CONFIG = {
+    PROVINCE_REP: {
+      label: "🏅 เฉพาะนักกีฬาตัวแทนจังหวัด (ที่ผ่านการคัดเลือก)",
+      shortLabel: "🏅 เฉพาะตัวแทนจังหวัด",
+      cls: "bg-purple-100 text-purple-900 border-purple-300"
+    },
+    GYM_ATHLETE: {
+      label: "🥋 เฉพาะนักกีฬาของยิม (สายแข่งขัน)",
+      shortLabel: "🥋 เฉพาะนักกีฬาของยิม",
+      cls: "bg-indigo-100 text-indigo-900 border-indigo-300"
+    },
+    OPEN_ALL: {
+      label: "🌟 เปิดรับนักกีฬาทั่วไป / ทุกระดับสาย",
+      shortLabel: "🌟 เปิดรับทั่วไป / ทุกระดับสาย",
+      cls: "bg-teal-100 text-teal-900 border-teal-300"
+    }
+  };
+
+  const MATCH_RESULT_CONFIG = {
+    PENDING: {
+      badge: "⏳ ยังไม่ระบุ",
+      detail: "⏳ ยังไม่ระบุผลการแข่งขัน (อยู่ระหว่างเตรียมตัว / รอลงสนาม)",
+      pillCls: "bg-slate-100 text-slate-700 border-slate-300",
+      cardCls: "bg-slate-50 border-slate-200 text-slate-800"
+    },
+    GOLD: {
+      badge: "🥇 เหรียญทอง",
+      detail: "🥇 รางวัลชนะเลิศ เหรียญทอง — ยอดเยี่ยมมากครับ!",
+      pillCls: "bg-amber-100 text-amber-900 border-amber-400",
+      cardCls: "bg-amber-50 border-amber-300 text-amber-950"
+    },
+    SILVER: {
+      badge: "🥈 เหรียญเงิน",
+      detail: "🥈 รางวัลรองชนะเลิศอันดับ 1 เหรียญเงิน — เก่งมากครับ!",
+      pillCls: "bg-slate-200 text-slate-900 border-slate-400",
+      cardCls: "bg-slate-100 border-slate-300 text-slate-900"
+    },
+    BRONZE: {
+      badge: "🥉 เหรียญทองแดง",
+      detail: "🥉 รางวัลรองชนะเลิศอันดับ 2 เหรียญทองแดง — เยี่ยมมากครับ!",
+      pillCls: "bg-orange-100 text-orange-900 border-orange-300",
+      cardCls: "bg-orange-50 border-orange-300 text-orange-950"
+    },
+    PARTICIPATED: {
+      badge: "🥋 เข้าร่วมการแข่งขัน (ทำเต็มที่แล้ว)",
+      detail: "🥋 เข้าร่วมการแข่งขัน (ทำเต็มที่แล้ว / เก็บเกี่ยวประสบการณ์สนาม)",
+      pillCls: "bg-sky-100 text-sky-900 border-sky-300",
+      cardCls: "bg-sky-50 border-sky-200 text-sky-950"
+    }
+  };
+
+  function normalizeMatchRecord(m) {
+    const participants = Array.isArray(m.participants)
+      ? m.participants.filter(Boolean).map(p => ({
+          id: p.id || ("p_" + Math.random().toString(36).slice(2, 9)),
+          studentId: p.studentId || "",
+          name: (p.name || "").trim(),
+          category: (p.category || "").trim(),
+          result: MATCH_RESULT_CONFIG[p.result] ? p.result : "PENDING"
+        }))
+      : [];
+    return {
+      ...m,
+      eligibility: MATCH_ELIGIBILITY_CONFIG[m.eligibility] ? m.eligibility : "OPEN_ALL",
+      participants
+    };
+  }
+
   function addNewMatch() {
-    if (!canManageGymContent()) return;
+    if (!canManageGymContent()) {
+      return showToast("🔒", "จำกัดสิทธิ์", "เฉพาะ Admin และผู้บริหารเท่านั้นที่เพิ่มรายการแข่งได้");
+    }
     const name = document.getElementById("match-name").value.trim();
     const date = document.getElementById("match-date").value;
     const endDate = document.getElementById("match-end-date").value;
     const venue = document.getElementById("match-venue").value.trim();
     const province = document.getElementById("match-province").value.trim();
+    const eligibility = document.getElementById("match-eligibility").value || "OPEN_ALL";
     const status = document.getElementById("match-status").value;
     const note = document.getElementById("match-note").value.trim();
 
@@ -1540,8 +1718,10 @@
       endDate: endDate || "",
       venue,
       province,
+      eligibility,
       status,
-      note
+      note,
+      participants: []
     });
 
     document.getElementById("match-name").value = "";
@@ -1549,6 +1729,7 @@
     document.getElementById("match-end-date").value = "";
     document.getElementById("match-venue").value = "";
     document.getElementById("match-province").value = "";
+    document.getElementById("match-eligibility").value = "PROVINCE_REP";
     document.getElementById("match-note").value = "";
 
     saveState();
@@ -1578,13 +1759,197 @@
     showToast("🗑️", "ลบรายการแข่งขันแล้ว", "");
   }
 
+  function toggleMatchRosterExpand(matchId) {
+    const key = String(matchId);
+    expandedMatchRosterIds[key] = !expandedMatchRosterIds[key];
+    renderMatches();
+  }
+
+  function selectMatchAthleteChip(matchId, participantId) {
+    const key = String(matchId);
+    if (String(selectedAthleteInMatch[key] || "") === String(participantId)) {
+      delete selectedAthleteInMatch[key];
+    } else {
+      selectedAthleteInMatch[key] = String(participantId);
+    }
+    renderMatches();
+  }
+
+  function openMatchAthletesModal(matchId) {
+    if (!canManageGymContent()) {
+      return showToast("🔒", "จำกัดสิทธิ์", "เฉพาะ Admin และผู้บริหารเท่านั้นที่จัดการนักกีฬาได้");
+    }
+    ensureExtraStateDefaults();
+    const idx = state.matches.findIndex(x => String(x.id) === String(matchId));
+    if (idx === -1) return;
+    state.matches[idx] = normalizeMatchRecord(state.matches[idx]);
+    const m = state.matches[idx];
+    editingMatchId = String(m.id);
+
+    document.getElementById("matchModalTitle").textContent = "🏆 " + m.name;
+    document.getElementById("matchModalSub").textContent = `📅 ${formatThaiDateFull(m.date)} | 📍 ${m.venue} จ.${m.province}`;
+
+    document.getElementById("edit-match-name").value = m.name || "";
+    document.getElementById("edit-match-eligibility").value = m.eligibility || "OPEN_ALL";
+    document.getElementById("edit-match-status").value = m.status || "UPCOMING";
+    document.getElementById("edit-match-note").value = m.note || "";
+
+    // Populate student selector (prioritize athletes first, then active students)
+    const sel = document.getElementById("match-athlete-select");
+    const activeStudents = [...(state.students || [])]
+      .filter(s => !s.isRetired)
+      .sort((a, b) => (b.isAthlete ? 1 : 0) - (a.isAthlete ? 1 : 0) || (a.name || "").localeCompare(b.name || "", "th"));
+
+    sel.innerHTML = `<option value="">-- เลือกนักกีฬาจากระบบ หรือพิมพ์ชื่อเอง --</option>` +
+      activeStudents.map(s => {
+        const tag = s.isAthlete ? "🏅 นักกีฬา" : "นักเรียน";
+        return `<option value="${s.id}" data-name="${(s.name || "").replace(/"/g, "&quot;")}">${s.name} (${tag})</option>`;
+      }).join("");
+
+    document.getElementById("match-athlete-custom-name").value = "";
+    document.getElementById("match-athlete-category").value = "";
+    document.getElementById("match-athlete-result").value = "PENDING";
+
+    renderMatchModalAthletesList();
+    document.getElementById("matchAthletesModal").classList.remove("hidden");
+  }
+
+  function closeMatchAthletesModal() {
+    editingMatchId = null;
+    document.getElementById("matchAthletesModal").classList.add("hidden");
+  }
+
+  function onMatchAthleteSelectChange() {
+    const sel = document.getElementById("match-athlete-select");
+    const opt = sel.options[sel.selectedIndex];
+    if (opt && opt.value) {
+      document.getElementById("match-athlete-custom-name").value = opt.getAttribute("data-name") || "";
+    }
+  }
+
+  function saveMatchMetaEdit() {
+    if (!canManageGymContent() || !editingMatchId) return;
+    const m = state.matches.find(x => String(x.id) === String(editingMatchId));
+    if (!m) return;
+    const newName = document.getElementById("edit-match-name").value.trim();
+    if (!newName) return alert("กรุณากรอกชื่อรายการแข่งขันครับ");
+
+    m.name = newName;
+    m.eligibility = document.getElementById("edit-match-eligibility").value || "OPEN_ALL";
+    m.status = document.getElementById("edit-match-status").value || "UPCOMING";
+    m.note = document.getElementById("edit-match-note").value.trim();
+
+    document.getElementById("matchModalTitle").textContent = "🏆 " + m.name;
+    saveState();
+    renderMatches();
+    showToast("✅", "บันทึกข้อมูลแมทช์แล้ว", m.name);
+  }
+
+  function addAthleteToCurrentMatch() {
+    if (!canManageGymContent() || !editingMatchId) return;
+    const idx = state.matches.findIndex(x => String(x.id) === String(editingMatchId));
+    if (idx === -1) return;
+    state.matches[idx] = normalizeMatchRecord(state.matches[idx]);
+    const m = state.matches[idx];
+
+    const studentId = document.getElementById("match-athlete-select").value;
+    const customName = document.getElementById("match-athlete-custom-name").value.trim();
+    const category = document.getElementById("match-athlete-category").value.trim();
+    const result = document.getElementById("match-athlete-result").value || "PENDING";
+
+    if (!customName) {
+      return alert("กรุณาเลือกหรือพิมพ์ชื่อนักกีฬาครับ");
+    }
+
+    m.participants.push({
+      id: "p_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      studentId: studentId || "",
+      name: customName,
+      category,
+      result
+    });
+
+    expandedMatchRosterIds[String(m.id)] = true;
+    document.getElementById("match-athlete-select").value = "";
+    document.getElementById("match-athlete-custom-name").value = "";
+    document.getElementById("match-athlete-category").value = "";
+    document.getElementById("match-athlete-result").value = "PENDING";
+
+    saveState();
+    renderMatchModalAthletesList();
+    renderMatches();
+    showToast("🥋", "เพิ่มนักกีฬาในแมทช์แล้ว", customName);
+  }
+
+  function updateMatchParticipantResult(participantId, newResult) {
+    if (!canManageGymContent() || !editingMatchId) return;
+    const m = state.matches.find(x => String(x.id) === String(editingMatchId));
+    if (!m || !Array.isArray(m.participants)) return;
+    const p = m.participants.find(item => String(item.id) === String(participantId));
+    if (!p) return;
+    p.result = MATCH_RESULT_CONFIG[newResult] ? newResult : "PENDING";
+    saveState();
+    renderMatchModalAthletesList();
+    renderMatches();
+    showToast("🏅", `อัปเดตผลของ ${p.name}`, MATCH_RESULT_CONFIG[p.result].badge);
+  }
+
+  function removeMatchParticipant(participantId) {
+    if (!canManageGymContent() || !editingMatchId) return;
+    const m = state.matches.find(x => String(x.id) === String(editingMatchId));
+    if (!m || !Array.isArray(m.participants)) return;
+    m.participants = m.participants.filter(item => String(item.id) !== String(participantId));
+    saveState();
+    renderMatchModalAthletesList();
+    renderMatches();
+  }
+
+  function renderMatchModalAthletesList() {
+    const container = document.getElementById("matchModalAthletesList");
+    const countEl = document.getElementById("matchModalAthleteCount");
+    if (!container || !editingMatchId) return;
+
+    const m = state.matches.find(x => String(x.id) === String(editingMatchId));
+    const list = (m && Array.isArray(m.participants)) ? m.participants : [];
+    countEl.textContent = list.length;
+
+    if (list.length === 0) {
+      container.innerHTML = `<div class="text-center py-6 bg-slate-50 rounded-xl border border-dashed border-slate-300 text-xs text-slate-400">ยังไม่มีรายชื่อนักกีฬาในแมทช์นี้ เลือกเพิ่มด้านบนได้เลยครับ</div>`;
+      return;
+    }
+
+    container.innerHTML = list.map((p, idx) => {
+      const resCfg = MATCH_RESULT_CONFIG[p.result] || MATCH_RESULT_CONFIG.PENDING;
+      return `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl border ${resCfg.cardCls}">
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-slate-900 truncate">${idx + 1}. ${p.name} ${p.category ? `<span class="font-normal text-slate-500">(${p.category})</span>` : ""}</p>
+            <p class="text-[11px] font-medium mt-0.5">${resCfg.badge}</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <select onchange="updateMatchParticipantResult('${p.id}', this.value)" class="text-xs border border-slate-300 rounded-lg px-2 py-1 bg-white font-medium text-slate-800">
+              <option value="PENDING" ${p.result === "PENDING" ? "selected" : ""}>⏳ ยังไม่ระบุ</option>
+              <option value="GOLD" ${p.result === "GOLD" ? "selected" : ""}>🥇 เหรียญทอง</option>
+              <option value="SILVER" ${p.result === "SILVER" ? "selected" : ""}>🥈 เหรียญเงิน</option>
+              <option value="BRONZE" ${p.result === "BRONZE" ? "selected" : ""}>🥉 เหรียญทองแดง</option>
+              <option value="PARTICIPATED" ${p.result === "PARTICIPATED" ? "selected" : ""}>🥋 เข้าร่วมการแข่งขัน (ทำเต็มที่แล้ว)</option>
+            </select>
+            <button type="button" onclick="removeMatchParticipant('${p.id}')" class="text-xs bg-red-100 hover:bg-red-200 text-red-700 font-bold px-2.5 py-1 rounded-lg">ลบ</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
   function renderMatches() {
     ensureExtraStateDefaults();
     const grid = document.getElementById("matchesGrid");
     const badge = document.getElementById("matchCountBadge");
     const canManage = canManageGymContent();
 
-    const sorted = [...state.matches].sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+    const sorted = [...state.matches]
+      .map(normalizeMatchRecord)
+      .sort((a, b) => (a.date || "").localeCompare(b.date || ""));
     badge.textContent = `${sorted.length} รายการ`;
 
     if (sorted.length === 0) {
@@ -1608,7 +1973,9 @@
     };
 
     grid.innerHTML = sorted.map(m => {
+      const mKey = String(m.id);
       const st = statusConfig[m.status] || statusConfig.UPCOMING;
+      const elig = MATCH_ELIGIBILITY_CONFIG[m.eligibility] || MATCH_ELIGIBILITY_CONFIG.OPEN_ALL;
       const matchDateObj = new Date(m.date + "T00:00:00");
       const diffDays = Math.round((matchDateObj - today) / (1000 * 60 * 60 * 24));
       let countdownBadge = "";
@@ -1624,11 +1991,61 @@
       const mapQuery = encodeURIComponent(`${m.venue} ${m.province}`);
       const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${mapQuery}`;
 
+      const participants = m.participants || [];
+      const isExpanded = Boolean(expandedMatchRosterIds[mKey]);
+      const activePid = selectedAthleteInMatch[mKey] || "";
+      const activeParticipant = participants.find(p => String(p.id) === String(activePid));
+      const activeResCfg = activeParticipant ? (MATCH_RESULT_CONFIG[activeParticipant.result] || MATCH_RESULT_CONFIG.PENDING) : null;
+
+      // Medal summary counts if any
+      const goldCount = participants.filter(p => p.result === "GOLD").length;
+      const silverCount = participants.filter(p => p.result === "SILVER").length;
+      const bronzeCount = participants.filter(p => p.result === "BRONZE").length;
+      const medalSummaryBadges = [
+        goldCount > 0 ? `<span class="text-[10px] bg-amber-100 text-amber-900 font-bold px-1.5 py-0.5 rounded">🥇 ${goldCount}</span>` : "",
+        silverCount > 0 ? `<span class="text-[10px] bg-slate-200 text-slate-800 font-bold px-1.5 py-0.5 rounded">🥈 ${silverCount}</span>` : "",
+        bronzeCount > 0 ? `<span class="text-[10px] bg-orange-100 text-orange-900 font-bold px-1.5 py-0.5 rounded">🥉 ${bronzeCount}</span>` : ""
+      ].filter(Boolean).join(" ");
+
+      const chipsHtml = participants.length === 0
+        ? `<p class="text-[11px] text-slate-400 italic">ยังไม่มีรายชื่อนักกีฬาในรายการนี้</p>`
+        : `<div class="flex flex-wrap gap-1.5">
+            ${participants.map(p => {
+              const isSelected = String(p.id) === String(activePid);
+              const rCfg = MATCH_RESULT_CONFIG[p.result] || MATCH_RESULT_CONFIG.PENDING;
+              const miniIcon = p.result === "GOLD" ? "🥇" : p.result === "SILVER" ? "🥈" : p.result === "BRONZE" ? "🥉" : p.result === "PARTICIPATED" ? "🥋" : "⏳";
+              return `
+                <button type="button" onclick="selectMatchAthleteChip('${m.id}', '${p.id}')"
+                  class="text-xs px-2.5 py-1 rounded-full border font-bold transition inline-flex items-center gap-1 ${
+                    isSelected
+                      ? "bg-indigo-600 text-white border-indigo-600 shadow-sm ring-2 ring-indigo-200"
+                      : "bg-white hover:bg-indigo-50 text-slate-800 border-slate-300"
+                  }">
+                  <span>${miniIcon}</span>
+                  <span>${p.name}</span>
+                </button>
+              `;
+            }).join("")}
+          </div>`;
+
+      const selectedResultBox = activeParticipant && activeResCfg ? `
+        <div class="mt-2 p-2.5 rounded-xl border ${activeResCfg.cardCls} text-xs space-y-0.5 transition">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold">🥋 ${activeParticipant.name} ${activeParticipant.category ? `<span class="font-normal opacity-80">(${activeParticipant.category})</span>` : ""}</span>
+            <button type="button" onclick="selectMatchAthleteChip('${m.id}', '${activeParticipant.id}')" class="text-[10px] opacity-60 hover:opacity-100 underline">ปิด</button>
+          </div>
+          <p class="font-bold">${activeResCfg.detail}</p>
+        </div>
+      ` : (participants.length > 0 ? `<p class="text-[11px] text-slate-400 mt-1.5">👆 กดที่ชื่อนักกีฬาเพื่อดูผลการแข่งขัน / เหรียญรางวัล</p>` : "");
+
       return `
         <div class="bg-white border border-slate-200 border-l-4 ${st.border} rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-3">
           <div class="space-y-2">
             <div class="flex items-start justify-between gap-2 flex-wrap">
-              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${st.cls}">${st.label}</span>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${st.cls}">${st.label}</span>
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${elig.cls}">${elig.shortLabel}</span>
+              </div>
               ${countdownBadge}
             </div>
             <h3 class="text-base sm:text-lg font-bold text-slate-900 leading-snug">🏆 ${m.name}</h3>
@@ -1636,7 +2053,26 @@
               <p>📅 <strong>วันที่แข่งขัน:</strong> ${dateDisplay}</p>
               <p>📍 <strong>สถานที่:</strong> ${m.venue}</p>
               <p>🗺️ <strong>จังหวัด:</strong> <span class="bg-slate-100 font-bold px-2 py-0.5 rounded-md text-slate-900">จ.${m.province}</span></p>
+              <p>🎯 <strong>คุณสมบัติผู้เข้าแข่งขัน:</strong> <span class="font-semibold text-slate-900">${elig.label}</span></p>
               ${m.note ? `<p class="text-slate-500 pt-1">💬 ${m.note}</p>` : ""}
+            </div>
+
+            <!-- Athletes & Medal Results Section -->
+            <div class="pt-2.5 mt-2 border-t border-slate-100">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <button type="button" onclick="toggleMatchRosterExpand('${m.id}')" class="text-xs font-bold text-indigo-950 hover:text-indigo-700 inline-flex items-center gap-1.5">
+                  <span>🥋 รายชื่อนักกีฬาที่ลงแข่ง (${participants.length} คน)</span>
+                  <span class="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">${isExpanded ? "▲ ซ่อน" : "▼ ดูรายชื่อ"}</span>
+                </button>
+                <div class="flex items-center gap-1">${medalSummaryBadges}</div>
+              </div>
+
+              ${(isExpanded || participants.length <= 6) ? `
+                <div class="bg-slate-50/80 border border-slate-200/80 rounded-xl p-2.5">
+                  ${chipsHtml}
+                  ${selectedResultBox}
+                </div>
+              ` : ""}
             </div>
           </div>
 
@@ -1645,7 +2081,8 @@
               🧭 เปิดแผนที่สนามแข่ง
             </a>
             ${canManage ? `
-              <div class="flex items-center gap-1.5">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button type="button" onclick="openMatchAthletesModal('${m.id}')" class="text-[11px] bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-2.5 py-1.5 rounded-lg shadow-sm">🥋 จัดการนักกีฬา / แก้ไข</button>
                 <button type="button" onclick="toggleMatchStatus('${m.id}')" class="text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold px-2.5 py-1.5 rounded-lg">เปลี่ยนสถานะ</button>
                 <button type="button" onclick="deleteMatch('${m.id}')" class="text-[11px] bg-red-100 hover:bg-red-200 text-red-700 font-bold px-2.5 py-1.5 rounded-lg">ลบ</button>
               </div>
@@ -2043,7 +2480,7 @@
         }
       : state.scheduleData;
     const cleanedPromotions = Array.isArray(data.promotions) ? data.promotions.filter(Boolean) : (data.promotions ? Object.values(data.promotions).filter(Boolean) : []);
-    const cleanedMatches = Array.isArray(data.matches) ? data.matches.filter(Boolean) : (data.matches ? Object.values(data.matches).filter(Boolean) : []);
+    const cleanedMatches = (Array.isArray(data.matches) ? data.matches.filter(Boolean) : (data.matches ? Object.values(data.matches).filter(Boolean) : [])).map(normalizeMatchRecord);
 
     const newHash = JSON.stringify({
       students: cleanedStudents,
@@ -2076,6 +2513,10 @@
     if (selectedStudentId && !document.getElementById("studentModal").classList.contains("hidden")) {
       if (state.students.some(s => s.id === selectedStudentId)) openStudentModal(selectedStudentId);
       else closeStudentModal();
+    }
+    if (editingMatchId && !document.getElementById("matchAthletesModal").classList.contains("hidden")) {
+      if (state.matches.some(m => String(m.id) === String(editingMatchId))) renderMatchModalAthletesList();
+      else closeMatchAthletesModal();
     }
   }
 
