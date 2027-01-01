@@ -251,12 +251,12 @@
       </div>
 
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto nav-scroll">
-        <table class="w-full text-left text-xs sm:text-sm min-w-[840px]">
+        <table class="w-full text-left text-[11px] sm:text-sm min-w-[640px]">
           <thead class="bg-slate-100 text-slate-700 border-b">
             <tr>
-              <th class="p-2.5 sm:p-3">นักเรียน</th>
-              <th class="p-2.5 sm:p-3">แพ็กเกจ / เรท</th>
-              <th class="p-2.5 sm:p-3">ชำระค่าเรียนล่าสุด</th>
+              <th class="p-2 sm:p-3 w-[124px] sm:w-auto">นักเรียน</th>
+              <th class="p-2 sm:p-3 w-[104px] sm:w-auto">แพ็กเกจ / เรท</th>
+              <th class="p-2 sm:p-3 w-[122px] sm:w-auto">ชำระค่าเรียนล่าสุด</th>
               <th class="p-2.5 sm:p-3 text-center">ครั้ง</th>
               <th class="p-2.5 sm:p-3">วันที่มาเรียน</th>
               <th class="p-2.5 sm:p-3 text-center">สถานะ</th>
@@ -414,6 +414,17 @@
     <!-- TAB: MATCHES / TOURNAMENTS (NEW) -->
     <section id="view-matches" class="hidden space-y-4">
       <!-- Admin/Exec Add Match Form -->
+      <!-- Match Banner Upload (Admin/Exec only) -->
+      <div id="matches-banner-admin-panel" class="hidden bg-white p-4 rounded-2xl border-2 border-amber-300 shadow-sm space-y-2.5 text-sm">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm sm:text-base font-bold text-amber-950">🖼️ แบนเนอร์หน้าแมทช์แข่ง (ขนาดพอดีเฟรม)</h2>
+          <button type="button" onclick="removeMatchBannerImage()" class="text-xs text-rose-600 hover:underline font-bold">ลบแบนเนอร์ออก</button>
+        </div>
+        <input type="file" id="matchBannerInput" accept="image/*" onchange="handleMatchBannerUpload(this)" class="w-full text-xs file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-amber-600 file:text-white hover:file:bg-amber-700 cursor-pointer">
+      </div>
+      <div id="matchesBannerDisplayWrap" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <img id="matchesBannerImg" src="" alt="Match Banner" onclick="openImageLightbox(this.src, 'แบนเนอร์รายการแข่งขัน')" class="w-full aspect-[16/7] sm:aspect-[21/8] object-cover cursor-zoom-in">
+      </div>
       <div id="matches-admin-panel" class="hidden bg-white p-4 sm:p-5 rounded-2xl border-2 border-indigo-200 shadow-sm space-y-3 text-sm">
         <div>
           <h2 class="text-base font-bold text-indigo-950">🛡️ เพิ่มรายการแข่งขันเทควันโด (ปฏิทินแมทช์แข่ง)</h2>
@@ -1444,15 +1455,16 @@
     const canManage = canManageGymContent();
     document.getElementById("btn-header-add").classList.toggle("hidden", !canManage);
     document.getElementById("btn-header-bill").classList.toggle("hidden", !canManage);
-    document.getElementById("btn-clear-all-balances").classList.toggle("hidden", !isAdmin());
-    document.getElementById("admin-user-panel").classList.toggle("hidden", !isAdmin());
-    document.getElementById("modal-admin-paid-box").classList.toggle("hidden", !isAdmin());
-    document.getElementById("att-admin-paid-box").classList.toggle("hidden", !isAdmin());
+    document.getElementById("btn-clear-all-balances").classList.toggle("hidden", !canManageGymContent());
+    document.getElementById("admin-user-panel").classList.toggle("hidden", !canManageGymContent());
+    document.getElementById("modal-admin-paid-box").classList.toggle("hidden", !canManageGymContent());
+    document.getElementById("att-admin-paid-box").classList.toggle("hidden", !canManageGymContent());
     document.getElementById("schedule-admin-panel").classList.toggle("hidden", !canManage);
     document.getElementById("promo-admin-panel").classList.toggle("hidden", !canManage);
     document.getElementById("matches-admin-panel").classList.toggle("hidden", !canManage);
-    document.getElementById("tx-action-th").classList.toggle("hidden", !isAdmin());
-    document.getElementById("tx-delete-hint").textContent = isAdmin()
+    document.getElementById("matches-banner-admin-panel").classList.toggle("hidden", !canManage);
+    document.getElementById("tx-action-th").classList.toggle("hidden", !canManageGymContent());
+    document.getElementById("tx-delete-hint").textContent = canManageGymContent()
       ? "Admin สามารถลบรายการรายรับ-รายจ่ายได้ (จะมีผลต่อยอดสรุป)"
       : "การลบรายการรายรับ-รายจ่ายสงวนสิทธิ์เฉพาะ Admin";
 
@@ -1941,10 +1953,37 @@
     }).join("");
   }
 
+  async function handleMatchBannerUpload(inputEl) {
+    if (!canManageGymContent()) return;
+    const file = inputEl.files && inputEl.files[0];
+    if (!file) return;
+    try {
+      const base64 = await compressImageFileToBase64(file, 1400, 700, 0.85);
+      state.matchBannerUrl = base64;
+      inputEl.value = "";
+      saveState();
+      renderMatches();
+      showToast("🖼️", "อัปโหลดแบนเนอร์แมทช์แข่งแล้ว", "แสดงบนหน้าแมทช์แข่งทันที");
+    } catch (err) { alert(err.message); }
+  }
+  function removeMatchBannerImage() {
+    if (!canManageGymContent()) return;
+    if (!confirm("ลบแบนเนอร์หน้าแมทช์แข่งออกใช่ไหม?")) return;
+    state.matchBannerUrl = "";
+    saveState();
+    renderMatches();
+    showToast("🗑️", "ลบแบนเนอร์แล้ว", "");
+  }
   function renderMatches() {
     ensureExtraStateDefaults();
     const grid = document.getElementById("matchesGrid");
     const badge = document.getElementById("matchCountBadge");
+    const bannerWrap = document.getElementById("matchesBannerDisplayWrap");
+    const bannerImg = document.getElementById("matchesBannerImg");
+    if (bannerWrap && bannerImg) {
+      if (state.matchBannerUrl) { bannerImg.src = state.matchBannerUrl; bannerWrap.classList.remove("hidden"); }
+      else { bannerImg.src = ""; bannerWrap.classList.add("hidden"); }
+    }
     const canManage = canManageGymContent();
 
     const sorted = [...state.matches]
@@ -2057,6 +2096,11 @@
               ${m.note ? `<p class="text-slate-500 pt-1">💬 ${m.note}</p>` : ""}
             </div>
 
+              ${(() => {
+                const medalists = participants.filter(p => ["GOLD", "SILVER", "BRONZE"].includes(p.result));
+                if (!medalists.length) return "";
+                return `<div class="bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-50 border-2 border-amber-300 rounded-xl p-2.5 mb-2 space-y-1.5 shadow-sm"><p class="text-[11px] font-extrabold text-amber-900">🏆 นักกีฬาที่ได้รับเหรียญรางวัล (${medalists.length} คน)</p><div class="flex flex-wrap gap-1.5">${medalists.map(p => { const lbl = p.result === "GOLD" ? "🥇 เหรียญทอง" : p.result === "SILVER" ? "🥈 เหรียญเงิน" : "🥉 เหรียญทองแดง"; const cls = p.result === "GOLD" ? "bg-amber-400/30 border-amber-500 text-amber-950" : p.result === "SILVER" ? "bg-slate-200 border-slate-400 text-slate-900" : "bg-orange-200/70 border-orange-400 text-orange-950"; return `<span class="text-xs font-extrabold px-2.5 py-1 rounded-lg border ${cls}">${lbl} • ${p.name}${p.category ? ` (${p.category})` : ""}</span>`; }).join("")}</div></div>`;
+              })()}
             <!-- Athletes & Medal Results Section -->
             <div class="pt-2.5 mt-2 border-t border-slate-100">
               <div class="flex items-center justify-between gap-2 mb-1.5">
@@ -2147,7 +2191,7 @@
   }
 
   function clearAllStudentsBalance() {
-    if (!isAdmin()) {
+    if (!canManageGymContent()) {
       return showToast("🔒", "เฉพาะ Admin เท่านั้น", "ไม่สามารถล้างยอดค้างทุกคนได้");
     }
     const debtCount = state.students.filter(s => s.balance < 0).length;
@@ -2169,7 +2213,7 @@
   }
 
   function deleteTransactionById(txId) {
-    if (!isAdmin()) {
+    if (!canManageGymContent()) {
       return showToast("🔒", "เฉพาะ Admin เท่านั้น", "ไม่สามารถลบรายการรายรับ-รายจ่ายได้");
     }
     const tx = state.transactions.find(t => String(t.id) === String(txId));
@@ -2206,7 +2250,7 @@
   }
 
   function saveAdminPaidStatus(prefix) {
-    if (!isAdmin()) return;
+    if (!canManageGymContent()) return;
     const id = prefix === "modal" ? selectedStudentId : attHistoryStudentId;
     const s = state.students.find(x => x.id === id);
     if (!s) return;
@@ -2730,7 +2774,7 @@
       <div onclick="openStudentModal(${s.id})" class="${cardClass} p-4 rounded-2xl shadow-sm border border-slate-200 cursor-pointer hover:shadow-md transition flex flex-col justify-between gap-2">
         <div class="flex justify-between items-start gap-3">
           <div class="flex items-start gap-3.5 min-w-0">
-            ${renderAvatar(s, "w-28 h-36 rounded-2xl")}
+            ${renderAvatar(s, "w-9 h-11 sm:w-16 sm:h-20 rounded-xl")}
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
                 <span class="text-xs text-slate-400 font-mono shrink-0">#${String(s.id).padStart(2, '0')}</span>
@@ -2897,8 +2941,8 @@
         <tr onclick="openAttHistoryModal(${s.id})" class="${rowClass} cursor-pointer transition">
           <td class="p-2.5 sm:p-3 font-bold whitespace-nowrap">
             <div class="flex items-center gap-3.5">
-              ${renderAvatar(s, "w-28 h-36 rounded-2xl")}
-              <span>#${String(s.id).padStart(2, '0')} ${s.name}</span>
+              ${renderAvatar(s, "w-9 h-11 sm:w-16 sm:h-20 rounded-xl")}
+              <span class="truncate max-w-[78px] sm:max-w-none">#${String(s.id).padStart(2, '0')} ${s.name}</span>
             </div>
           </td>
           <td class="p-2.5 sm:p-3 text-xs whitespace-nowrap">${planText}</td>
@@ -2953,9 +2997,9 @@
 
     const isParent = getCurrentRole() === "PARENT";
     document.getElementById("att-modal-edit-box").classList.toggle("hidden", isParent);
-    document.getElementById("att-admin-paid-box").classList.toggle("hidden", !isAdmin());
+    document.getElementById("att-admin-paid-box").classList.toggle("hidden", !canManageGymContent());
     document.getElementById("att-clear-all-btn").classList.toggle("hidden", isParent);
-    if (isAdmin()) syncPaidEditorControls("att", s);
+    if (canManageGymContent()) syncPaidEditorControls("att", s);
 
     document.getElementById("att-hist-avatar-wrap").innerHTML = renderAvatar(s, "w-20 h-28 rounded-2xl");
     document.getElementById("att-hist-title").textContent = `${s.name} — มาเรียน ${(s.attendedDates || []).length} ครั้ง`;
@@ -3037,8 +3081,8 @@
     else boxEl.className = "p-3 rounded-xl border border-blue-200 bg-blue-50 text-blue-800 text-center";
 
     document.getElementById("modal-waive-box").classList.toggle("hidden", !(s.balance < 0));
-    document.getElementById("modal-admin-paid-box").classList.toggle("hidden", !isAdmin());
-    if (isAdmin()) syncPaidEditorControls("modal", s);
+    document.getElementById("modal-admin-paid-box").classList.toggle("hidden", !canManageGymContent());
+    if (canManageGymContent()) syncPaidEditorControls("modal", s);
     document.getElementById("modal-active-controls").classList.toggle("hidden", s.isRetired);
     document.getElementById("modal-edit-details").classList.toggle("hidden", s.isRetired);
     document.getElementById("modal-delete-permanent-wrap").classList.toggle("hidden", !s.isRetired);
@@ -3328,7 +3372,7 @@
     document.getElementById("sum-income").textContent = income.toLocaleString() + " ฿";
     document.getElementById("sum-expense").textContent = expense.toLocaleString() + " ฿";
     document.getElementById("sum-net").textContent = (income - expense).toLocaleString() + " ฿";
-    const adminMode = isAdmin();
+    const adminMode = canManageGymContent();
     document.getElementById("tx-action-th").classList.toggle("hidden", !adminMode);
 
     document.getElementById("txTableBody").innerHTML = accountingTx.slice(0, 100).map(t => {
